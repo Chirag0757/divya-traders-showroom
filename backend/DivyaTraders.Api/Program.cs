@@ -10,10 +10,22 @@ using Microsoft.OpenApi.Models;
 var builder = WebApplication.CreateBuilder(args);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Data Source=divyatraders.db";
+    ?? "Server=CHIKU;Database=DivyaTraders;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
+var databaseProvider = builder.Configuration["DatabaseProvider"];
+var useSqlite = string.Equals(databaseProvider, "Sqlite", StringComparison.OrdinalIgnoreCase)
+    || (string.IsNullOrWhiteSpace(databaseProvider) && !connectionString.Contains("Server=", StringComparison.OrdinalIgnoreCase));
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(connectionString));
+{
+    if (useSqlite)
+    {
+        options.UseSqlite(connectionString);
+    }
+    else
+    {
+        options.UseSqlServer(connectionString);
+    }
+});
 
 builder.Services.AddSingleton(Channel.CreateUnbounded<EmailJob>());
 builder.Services.AddScoped<IEmailQueueService, EmailQueueService>();

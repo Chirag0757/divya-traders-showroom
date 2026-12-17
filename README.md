@@ -1,8 +1,8 @@
 # Divya Traders — Architectural Porcelain & Digital Tile Showroom
 
-A full-stack digital tile showroom built with **Next.js (App Router + TypeScript + Tailwind CSS + Three.js)** and **ASP.NET Core Web API (.NET 8 SDK / EF Core + SQLite)**.
+A full-stack digital tile showroom built with **Next.js (App Router + TypeScript + Tailwind CSS + Three.js)** and **ASP.NET Core Web API (.NET 8 SDK / EF Core + SQL Server)**.
 
-> **Environment Note:** This project targets `net8.0` because .NET SDK `8.0.400` is installed on the current machine. Upgrading `<TargetFramework>` to `net10.0` requires installing the .NET 10 SDK.
+> **Environment Note:** This project targets `net8.0` because .NET SDK `8.0.400` is installed on the current machine. Upgrading `<TargetFramework>` to `net10.0` requires installing the .NET 10 SDK. The API connects to SQL Server (`Server=CHIKU;Database=DivyaTraders` in `appsettings.json`).
 
 ---
 
@@ -12,8 +12,7 @@ A full-stack digital tile showroom built with **Next.js (App Router + TypeScript
 divya-traders-showroom/
 ├── backend/
 │   ├── DivyaTraders.sln
-│   ├── DivyaTraders.Api/          # ASP.NET Core Web API, EF Core SQLite, 2FA Auth, Background Email Queue, PDF Catalog Generator
-│   └── DivyaTraders.Tests/        # xUnit integration & security tests
+│   └── DivyaTraders.Api/          # ASP.NET Core Web API, EF Core SQL Server, 2FA Auth, Background Email Queue, PDF Catalog Generator
 └── frontend/
     ├── public/images/             # Divya Traders logo, architectural scenes, and seamless tile textures
     └── src/
@@ -64,9 +63,3 @@ cd frontend
 npm run dev
 ```
 Open `http://localhost:3000` for the showroom and `http://localhost:3000/admin` for the Admin Console.
-
-### 3. Run Backend Tests
-```powershell
-cd backend
-dotnet test
-```

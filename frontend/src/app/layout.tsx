@@ -3,8 +3,8 @@ import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { NavigationProgress } from "@/components/NavigationProgress";
-import { fetchCategories } from "@/lib/server-api";
-import type { Category } from "@/lib/types";
+import { fetchCategories, fetchContentBlock, fetchSurfaces } from "@/lib/server-api";
+import type { Category, SiteContentBlock, SurfaceApplication } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: {
@@ -21,11 +21,18 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   let categories: Category[] = [];
-  try {
-    categories = await fetchCategories();
-  } catch {
-    categories = [];
-  }
+  let surfaces: SurfaceApplication[] = [];
+  let contactBlock: SiteContentBlock | null = null;
+
+  const [catResult, surfResult, contactResult] = await Promise.allSettled([
+    fetchCategories(),
+    fetchSurfaces(),
+    fetchContentBlock("contact-info"),
+  ]);
+
+  if (catResult.status === "fulfilled") categories = catResult.value;
+  if (surfResult.status === "fulfilled") surfaces = surfResult.value;
+  if (contactResult.status === "fulfilled") contactBlock = contactResult.value;
 
   return (
     <html lang="en">
@@ -33,7 +40,7 @@ export default async function RootLayout({
         <NavigationProgress />
         <Navbar initialCategories={categories} />
         <main className="flex-1">{children}</main>
-        <Footer categories={categories} />
+        <Footer categories={categories} surfaces={surfaces} contactBlock={contactBlock} />
       </body>
     </html>
   );

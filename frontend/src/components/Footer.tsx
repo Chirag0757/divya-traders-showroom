@@ -4,15 +4,30 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Mail, MapPin, Phone, FileDown, ShieldCheck } from "lucide-react";
-import type { Category } from "@/lib/types";
+import type { Category, SiteContentBlock, SurfaceApplication } from "@/lib/types";
 
 interface FooterProps {
   categories?: Category[];
+  surfaces?: SurfaceApplication[];
+  contactBlock?: SiteContentBlock | null;
 }
 
-export function Footer({ categories = [] }: FooterProps) {
+export function Footer({ categories = [], surfaces = [], contactBlock = null }: FooterProps) {
   const pathname = usePathname();
   if (pathname?.startsWith("/admin")) return null;
+
+  let contactInfo: {
+    address?: string;
+    phone?: string;
+    email?: string;
+  } = {};
+  if (contactBlock?.contentJson) {
+    try {
+      contactInfo = JSON.parse(contactBlock.contentJson);
+    } catch {
+      contactInfo = {};
+    }
+  }
 
   return (
     <footer className="bg-navy-950 text-stone-300 border-t border-navy-800">
@@ -85,21 +100,22 @@ export function Footer({ categories = [] }: FooterProps) {
                 </li>
               ))}
               <li className="pt-2 border-t border-navy-800">
-                <Link href="/surfaces/floor" className="text-stone-400 hover:text-gold-400 text-xs uppercase tracking-wider">
-                  Floor
-                </Link>
-                {" · "}
-                <Link href="/surfaces/wall" className="text-stone-400 hover:text-gold-400 text-xs uppercase tracking-wider">
-                  Wall
-                </Link>
-                {" · "}
-                <Link href="/surfaces/garden" className="text-stone-400 hover:text-gold-400 text-xs uppercase tracking-wider">
-                  Garden
-                </Link>
-                {" · "}
-                <Link href="/surfaces/terrace" className="text-stone-400 hover:text-gold-400 text-xs uppercase tracking-wider">
-                  Terrace
-                </Link>
+                {(surfaces.length > 0
+                  ? surfaces.map((s) => ({ name: s.name, slug: s.slug }))
+                  : [
+                      { name: "Floor", slug: "floor" },
+                      { name: "Wall", slug: "wall" },
+                      { name: "Garden", slug: "garden" },
+                      { name: "Terrace", slug: "terrace" },
+                    ]
+                ).map((s, idx) => (
+                  <React.Fragment key={s.slug}>
+                    {idx > 0 && " · "}
+                    <Link href={`/surfaces/${s.slug}`} className="text-stone-400 hover:text-gold-400 text-xs uppercase tracking-wider">
+                      {s.name}
+                    </Link>
+                  </React.Fragment>
+                ))}
               </li>
             </ul>
           </div>
@@ -117,15 +133,15 @@ export function Footer({ categories = [] }: FooterProps) {
             <div className="space-y-2 text-xs text-stone-400">
               <p className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-gold-400 shrink-0 mt-0.5" />
-                <span>Plot 42, Ceramic &amp; Design Ave, Phase II, Ahmedabad 380015</span>
+                <span>{contactInfo.address || "Plot 42, Ceramic & Design Ave, Phase II, Ahmedabad 380015"}</span>
               </p>
               <p className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-gold-400 shrink-0" />
-                <span>+91 79 4800 2490</span>
+                <span>{contactInfo.phone || "+91 79 4800 2490"}</span>
               </p>
               <p className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-gold-400 shrink-0" />
-                <span>showroom@divyatraders.com</span>
+                <span>{contactInfo.email || "showroom@divyatraders.com"}</span>
               </p>
             </div>
           </div>

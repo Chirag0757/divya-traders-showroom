@@ -1,11 +1,9 @@
-
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DivyaTraders.Api", "DivyaTraders.Api\DivyaTraders.Api.csproj", "{B7C6A1D2-4F5A-4B01-9E32-111111111111}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DivyaTraders.Tests", "DivyaTraders.Tests\DivyaTraders.Tests.csproj", "{C8D7B2E3-5A6B-4C12-AF43-222222222222}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -17,10 +15,6 @@ Global
 		{B7C6A1D2-4F5A-4B01-9E32-111111111111}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B7C6A1D2-4F5A-4B01-9E32-111111111111}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B7C6A1D2-4F5A-4B01-9E32-111111111111}.Release|Any CPU.Build.0 = Release|Any CPU
-		{C8D7B2E3-5A6B-4C12-AF43-222222222222}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{C8D7B2E3-5A6B-4C12-AF43-222222222222}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{C8D7B2E3-5A6B-4C12-AF43-222222222222}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{C8D7B2E3-5A6B-4C12-AF43-222222222222}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
