@@ -7,7 +7,6 @@ import {
   ChevronDown,
   Menu,
   Search,
-  ShieldCheck,
   Sparkles,
   X,
   ArrowRight,
@@ -110,12 +109,8 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
             <Link href="/services" className="hover:text-gold-400 transition-colors">
               PACARD Services
             </Link>
-            <Link href="/resources/catalog" className="hover:text-gold-400 transition-colors">
-              Download Catalogs
-            </Link>
-            <Link href="/admin" className="inline-flex items-center gap-1 text-gold-400 hover:text-gold-300 transition-colors font-medium">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Admin Portal
+            <Link href="/catalog" className="hover:text-gold-400 transition-colors font-medium text-gold-400">
+              Digital Catalog
             </Link>
           </div>
         </div>
@@ -215,6 +210,17 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
               )}
             </div>
 
+            <Link
+              href="/catalog"
+              className={`px-3 py-2 rounded-md transition-colors ${
+                pathname === "/catalog" || pathname === "/resources/catalog"
+                  ? "text-gold-600 font-semibold"
+                  : "hover:text-navy-700 hover:bg-stone-100/70"
+              }`}
+            >
+              Catalog
+            </Link>
+
             {/* Resources Dropdown */}
             <div
               className="relative"
@@ -247,10 +253,10 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
                       Installation Guide
                     </Link>
                     <Link
-                      href="/resources/catalog"
+                      href="/catalog"
                       className="block px-3.5 py-2.5 rounded-lg text-sm font-medium text-navy-900 hover:bg-stone-50 hover:text-gold-600 transition-colors"
                     >
-                      Product Catalog (PDF)
+                      Interactive Tile Catalog
                     </Link>
                     <Link
                       href="/services"
@@ -441,14 +447,14 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
             )}
           </div>
 
+          <Link href="/catalog" className="block px-3 py-2.5 rounded-lg font-medium text-navy-900 hover:bg-stone-50">
+            Catalog
+          </Link>
           <Link href="/about" className="block px-3 py-2.5 rounded-lg font-medium text-navy-900 hover:bg-stone-50">
             About Us
           </Link>
           <Link href="/contact" className="block px-3 py-2.5 rounded-lg font-medium text-navy-900 hover:bg-stone-50">
             Contact Us
-          </Link>
-          <Link href="/admin" className="block px-3 py-2.5 rounded-lg font-medium text-gold-600 hover:bg-stone-50 border-t border-stone-100 mt-2">
-            Admin Portal
           </Link>
         </div>
       )}

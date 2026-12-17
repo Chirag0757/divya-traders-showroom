@@ -92,6 +92,9 @@ public class ShowroomApiTests : IClassFixture<ShowroomTestFactory>
         Assert.Equal("application/pdf", resp.Content.Headers.ContentType?.MediaType);
         var bytes = await resp.Content.ReadAsByteArrayAsync();
         Assert.StartsWith("%PDF-1.4", System.Text.Encoding.ASCII.GetString(bytes[..8]));
+        var pdfText = System.Text.Encoding.ASCII.GetString(bytes);
+        Assert.Contains("/Subtype /Image", pdfText);
+        Assert.Contains("/Filter /DCTDecode", pdfText);
     }
 
     [Fact]
@@ -183,5 +186,32 @@ public class ShowroomApiTests : IClassFixture<ShowroomTestFactory>
         var createdCat = await createCatResp.Content.ReadFromJsonAsync<CategoryDto>(JsonOpts);
         var deleteEmptyResp = await authedClient.DeleteAsync($"/api/admin/categories/{createdCat!.Id}");
         deleteEmptyResp.EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task DirectAdminLogin_AuthenticatesWithValidCredentialsAndBlocksInvalid()
+    {
+        var badResp = await _client.PostAsJsonAsync("/api/admin/auth/direct-login",
+            new AdminDirectLoginRequest("admin@divyatraders.com", "WrongPassword123!"));
+        Assert.Equal(HttpStatusCode.Unauthorized, badResp.StatusCode);
+
+        var okResp = await _client.PostAsJsonAsync("/api/admin/auth/direct-login",
+            new AdminDirectLoginRequest("admin@divyatraders.com", "DivyaAdmin@2026!"));
+        okResp.EnsureSuccessStatusCode();
+        var auth = await okResp.Content.ReadFromJsonAsync<AdminAuthSuccessResponse>(JsonOpts);
+        Assert.NotNull(auth);
+        Assert.False(string.IsNullOrWhiteSpace(auth!.Token));
+
+        using var authedClient = _factory.CreateClient();
+        authedClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+        var dashResp = await authedClient.GetAsync("/api/admin/dashboard");
+        dashResp.EnsureSuccessStatusCode();
+
+        var categories = await _client.GetFromJsonAsync<List<CategoryDto>>("/api/categories");
+        Assert.NotNull(categories);
+        foreach (var cat in categories!)
+        {
+            Assert.True(cat.ProductCount >= 50, $"Category {cat.Slug} has {cat.ProductCount} products, expected >= 50.");
+        }
     }
 }

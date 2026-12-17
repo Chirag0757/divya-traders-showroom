@@ -23,40 +23,48 @@ public class PublicShowroomController : ControllerBase
     public async Task<IActionResult> GetHomeData()
     {
         var banners = await _db.HeroBanners
+            .AsNoTracking()
             .Where(b => b.IsActive)
             .OrderBy(b => b.DisplayOrder)
             .ToListAsync();
 
         var intro = await _db.SiteContentBlocks
+            .AsNoTracking()
             .FirstOrDefaultAsync(c => c.ContentKey == "company-intro");
 
         var achievements = await _db.AchievementStats
+            .AsNoTracking()
             .Where(a => a.IsActive)
             .OrderBy(a => a.DisplayOrder)
             .ToListAsync();
 
         var features = await _db.TileFeatures
+            .AsNoTracking()
             .Where(f => f.IsActive)
             .OrderBy(f => f.DisplayOrder)
             .ToListAsync();
 
         var surfaces = await _db.SurfaceApplications
+            .AsNoTracking()
             .Where(s => s.IsActive)
             .OrderBy(s => s.DisplayOrder)
             .ToListAsync();
 
         var categories = await _db.Categories
+            .AsNoTracking()
             .Where(c => c.IsActive && c.IsFeatured)
             .OrderBy(c => c.DisplayOrder)
             .ToListAsync();
 
         var productCounts = await _db.Products
+            .AsNoTracking()
             .Where(p => p.IsActive)
             .GroupBy(p => p.CategoryId)
             .Select(g => new { CategoryId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.CategoryId, x => x.Count);
 
         var featuredProducts = await _db.Products
+            .AsNoTracking()
             .Include(p => p.Category)
             .Where(p => p.IsActive && p.IsFeatured && p.Category != null && p.Category.IsActive)
             .OrderBy(p => p.Id)
@@ -168,19 +176,24 @@ public class PublicShowroomController : ControllerBase
 
         if (product == null) return NotFound(new { message = "Tile product not found." });
 
-        // Sibling tiles in the same category for the "Change Tile" quick-switcher
+        // Sibling tiles in the same category for the "Change Tile" quick-switcher (capped for fast navigation)
         var relatedInCategory = await _db.Products
+            .AsNoTracking()
             .Include(p => p.Category)
             .Where(p => p.CategoryId == product.CategoryId && p.IsActive)
-            .OrderBy(p => p.Id)
+            .OrderByDescending(p => p.Id == product.Id)
+            .ThenBy(p => p.Id)
+            .Take(24)
             .ToListAsync();
 
-        // Also provide active alternatives across showroom for the 360 room "Change Tile" switcher
+        // Diverse tiles across active showroom categories for the 360° room switcher
         var allShowroom360Tiles = await _db.Products
+            .AsNoTracking()
             .Include(p => p.Category)
             .Where(p => p.IsActive && p.Show360View && p.Category != null && p.Category.IsActive)
-            .OrderBy(p => p.Category!.DisplayOrder)
+            .OrderByDescending(p => p.IsFeatured)
             .ThenBy(p => p.Id)
+            .Take(24)
             .ToListAsync();
 
         return Ok(new
@@ -374,10 +387,13 @@ public class PublicShowroomController : ControllerBase
             }
         }
 
-        // Otherwise generate a fresh PDF 1.4 catalog containing live database collections & tiles
-        var categories = await _db.Categories.Where(c => c.IsActive).OrderBy(c => c.DisplayOrder).ToListAsync();
-        var products = await _db.Products.Include(p => p.Category).Where(p => p.IsActive).OrderBy(p => p.Id).ToListAsync();
-        var pdfBytes = PdfCatalogGenerator.BuildCatalogPdf(doc, categories, products);
+        // Otherwise generate a full visual PDF 1.4 catalog with embedded tile imagery & specs
+        var webRootDir = _env.WebRootPath ?? Path.Combine(_env.ContentRootPath, "wwwroot");
+        var frontendPublicDir = Path.GetFullPath(Path.Combine(_env.ContentRootPath, "..", "..", "frontend", "public"));
+        var categories = await _db.Categories.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.DisplayOrder).ToListAsync();
+        var products = await _db.Products.AsNoTracking().Include(p => p.Category).Where(p => p.IsActive).OrderBy(p => p.Id).ToListAsync();
+        var services = await _db.PacardServices.AsNoTracking().Where(s => s.IsActive).OrderBy(s => s.DisplayOrder).ToListAsync();
+        var pdfBytes = PdfCatalogGenerator.BuildCatalogPdf(doc, categories, products, webRootDir, frontendPublicDir, services);
         return File(pdfBytes, "application/pdf", $"{ShowroomMapper.Slugify(doc.Title)}.pdf");
     }
 }

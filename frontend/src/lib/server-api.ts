@@ -8,6 +8,7 @@ import {
   fetchHomeShowroom as rawFetchHomeShowroom,
   fetchPacardServices as rawFetchPacardServices,
   fetchProductDetail as rawFetchProductDetail,
+  fetchProducts as rawFetchProducts,
   fetchSurfaceDetail as rawFetchSurfaceDetail,
   fetchSurfaces as rawFetchSurfaces,
 } from "./api";
@@ -21,6 +22,7 @@ export const fetchHomeShowroom = cache(rawFetchHomeShowroom);
 export const fetchCategories = cache(rawFetchCategories);
 export const fetchCategoryDetail = cache(rawFetchCategoryDetail);
 export const fetchProductDetail = cache(rawFetchProductDetail);
+export const fetchProducts = cache(rawFetchProducts);
 export const fetchSurfaces = cache(rawFetchSurfaces);
 export const fetchSurfaceDetail = cache(rawFetchSurfaceDetail);
 export const fetchPacardServices = cache(rawFetchPacardServices);

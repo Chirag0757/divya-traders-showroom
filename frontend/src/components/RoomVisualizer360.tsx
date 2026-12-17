@@ -16,6 +16,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { Product } from "@/lib/types";
+import { CenterTileLoader } from "./CenterTileLoader";
 
 export type RoomSceneId =
   | "living-room"
@@ -572,11 +573,8 @@ export function RoomVisualizer360({
 
         {/* Loading Overlay */}
         {isLoading && !webglFallback && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-navy-950/75 text-white z-10 backdrop-blur-xs">
-            <div className="w-9 h-9 border-2 border-gold-400 border-t-transparent rounded-full animate-spin mb-3" />
-            <p className="text-xs uppercase tracking-widest text-stone-200">
-              Loading 360° {activeScene.label}...
-            </p>
+          <div className="absolute inset-0 flex items-center justify-center bg-transparent z-10 pointer-events-none">
+            <CenterTileLoader label={`Loading 360° ${activeScene.label}...`} lightText />
           </div>
         )}
 

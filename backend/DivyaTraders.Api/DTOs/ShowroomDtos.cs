@@ -170,6 +170,11 @@ public record AdminLoginRequest(
     [Required] string Password
 );
 
+public record AdminDirectLoginRequest(
+    [Required, EmailAddress] string Email,
+    [Required] string Password
+);
+
 public record AdminVerifyOtpRequest(
     [Required] string ChallengeToken,
     [Required, StringLength(6, MinimumLength = 6)] string Otp

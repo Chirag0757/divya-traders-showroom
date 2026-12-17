@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
   CheckCircle2,
   Compass,
   FileDown,
@@ -17,9 +16,9 @@ import {
   X,
 } from "lucide-react";
 import type { Product } from "@/lib/types";
-import { RoomVisualizer360 } from "./RoomVisualizer360";
 import { ProductInquiryModal } from "./ProductInquiryModal";
 import { BackButton } from "./BackButton";
+import { TileImage } from "./TileImage";
 
 interface ProductDetailClientProps {
   initialProduct: Product;
@@ -67,22 +66,33 @@ export function ProductDetailClient({
             <span className="text-gold-600 font-semibold truncate">{product.name}</span>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <BackButton fallbackHref={`/collections/${product.categorySlug}`} />
             <button
               type="button"
               onClick={() => setChangeTileDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400 transition-colors shadow-xs"
+              className="group btn-showroom btn-showroom-gold inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400 shadow-xs"
             >
-              <Grid className="w-3.5 h-3.5" />
-              Change Tile ({categoryTiles.length})
+              <Grid className="w-3.5 h-3.5 transition-transform duration-300 group-hover:rotate-90" />
+              <span>Change Tile ({categoryTiles.length})</span>
             </button>
             <Link
               href={`/collections/${product.categorySlug}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-navy-900 text-navy-900 text-xs font-bold uppercase tracking-wider hover:bg-navy-900 hover:text-white transition-colors"
+              className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-navy-900 bg-white text-navy-900 text-xs font-bold uppercase tracking-wider"
             >
-              Category
+              <Layers className="w-3.5 h-3.5 transition-transform duration-300 group-hover:scale-110" />
+              <span>Category</span>
             </Link>
+            {product.show360View && (
+              <Link
+                href={`/products/${product.slug}/360`}
+                prefetch
+                className="group btn-showroom btn-showroom-360 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-gold-400 text-xs font-bold uppercase tracking-wider shadow-xs"
+              >
+                <Compass className="w-3.5 h-3.5 transition-transform duration-500 group-hover:rotate-180" />
+                <span>360° View</span>
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -93,23 +103,24 @@ export function ProductDetailClient({
           {/* Image Gallery */}
           <div className="lg:col-span-6 space-y-4">
             <div className="relative rounded-2xl overflow-hidden bg-white border border-stone-200 shadow-md aspect-[4/3]">
-              <img
+              <TileImage
                 src={activeImage}
                 alt={product.name}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute top-4 left-4 flex items-center gap-2">
+              <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
                 <span className="px-3 py-1.5 rounded-lg bg-navy-950/90 text-white font-mono text-xs tracking-wider shadow-sm">
                   {product.productCode}
                 </span>
                 {product.show360View && (
-                  <a
-                    href="#visualizer-360"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider shadow-sm hover:bg-gold-400 transition-colors"
+                  <Link
+                    href={`/products/${product.slug}/360`}
+                    prefetch
+                    className="group btn-showroom btn-showroom-360 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-gold-400 text-xs font-bold uppercase tracking-wider shadow-sm"
                   >
-                    <Compass className="w-3.5 h-3.5" />
-                    Explore in 360°
-                  </a>
+                    <Compass className="w-3.5 h-3.5 transition-transform duration-500 group-hover:rotate-180" />
+                    <span>Open 360° View</span>
+                  </Link>
                 )}
               </div>
             </div>
@@ -225,16 +236,26 @@ export function ProductDetailClient({
 
             {/* Primary Showroom CTAs */}
             <div className="flex flex-wrap gap-3 pt-1">
+              {product.show360View && (
+                <Link
+                  href={`/products/${product.slug}/360`}
+                  prefetch
+                  className="group btn-showroom btn-showroom-360 w-full sm:w-auto flex-1 min-w-[175px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl text-gold-400 font-bold text-xs uppercase tracking-wider shadow-md"
+                >
+                  <Compass className="w-4 h-4 transition-transform duration-500 group-hover:rotate-180" />
+                  <span>Launch 360° View</span>
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   setInquiryDefaultType("Request a Sample");
                   setInquiryOpen(true);
                 }}
-                className="flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-gold-500 text-navy-950 font-bold text-xs uppercase tracking-wider hover:bg-gold-400 transition-colors shadow-md"
+                className="group btn-showroom btn-showroom-gold flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-gold-500 text-navy-950 font-bold text-xs uppercase tracking-wider hover:bg-gold-400 shadow-md"
               >
-                <Sparkles className="w-4 h-4" />
-                Request a Sample
+                <Sparkles className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
+                <span>Request a Sample</span>
               </button>
               <button
                 type="button"
@@ -242,19 +263,19 @@ export function ProductDetailClient({
                   setInquiryDefaultType("Enquire About This Tile");
                   setInquiryOpen(true);
                 }}
-                className="flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-navy-900 text-white font-bold text-xs uppercase tracking-wider hover:bg-navy-800 transition-colors shadow-md"
+                className="group btn-showroom btn-showroom-navy flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-navy-900 text-white font-bold text-xs uppercase tracking-wider hover:bg-navy-800 shadow-md"
               >
-                <Mail className="w-4 h-4" />
-                Enquire About This Tile
+                <Mail className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                <span>Enquire About This Tile</span>
               </button>
               <a
                 href="/api/catalogs/1/download"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border border-stone-300 bg-white text-navy-900 font-semibold text-xs uppercase tracking-wider hover:border-gold-500 hover:text-gold-600 transition-colors"
+                className="group btn-showroom btn-showroom-outline inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border border-stone-300 bg-white text-navy-900 font-semibold text-xs uppercase tracking-wider"
               >
-                <FileDown className="w-4 h-4" />
-                Download Catalog
+                <FileDown className="w-4 h-4 transition-transform duration-200 group-hover:translate-y-0.5" />
+                <span>Download Catalog</span>
               </a>
             </div>
           </div>
@@ -300,31 +321,6 @@ export function ProductDetailClient({
             </div>
           </div>
         </div>
-
-        {/* Reusable 360-Degree Environment */}
-        {product.show360View && (
-          <div className="mt-14 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
-                  Spatial Simulation
-                </span>
-                <h2 className="font-display text-3xl sm:text-4xl font-semibold text-navy-950 mt-1">
-                  Visualize in 360° Room Environment
-                </h2>
-              </div>
-              <p className="text-xs text-slate-500 max-w-md">
-                Rotate 360°, zoom in on grout alignment, switch room lighting scenes, or swap tiles live.
-              </p>
-            </div>
-
-            <RoomVisualizer360
-              activeProduct={product}
-              availableProducts={visualizerTiles.length > 0 ? visualizerTiles : categoryTiles}
-              onSelectProduct={handleSelectTile}
-            />
-          </div>
-        )}
       </section>
 
       {/* "Change Tile" Slide-Over Drawer */}
