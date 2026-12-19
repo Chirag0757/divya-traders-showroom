@@ -1,6 +1,7 @@
 using System.Security.Claims;
-using DivyaTraders.Api.DTOs;
-using DivyaTraders.Api.Services;
+using DivyaTraders.Application.Interfaces.Services;
+using DivyaTraders.Domain.Constants;
+using DivyaTraders.Application.DTOs.Requests.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,50 +19,48 @@ public class AdminAuthController : ControllerBase
     }
 
     [HttpPost("login")]
-    public async Task<IActionResult> Login([FromBody] AdminLoginRequest request)
+    public async Task<IActionResult> Login([FromBody] AdminLoginRequest request, CancellationToken ct)
     {
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        var result = await _authService.InitiatePasswordLoginAsync(request, ip);
+        var result = await _authService.InitiatePasswordLoginAsync(request, ip, ct);
         return StatusCode(result.StatusCode, result.Payload ?? new { message = result.Message });
     }
 
     [HttpPost("direct-login")]
-    public async Task<IActionResult> DirectLogin([FromBody] AdminDirectLoginRequest request)
+    public async Task<IActionResult> DirectLogin([FromBody] AdminDirectLoginRequest request, CancellationToken ct)
     {
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        var result = await _authService.DirectPasswordLoginAsync(request, ip);
+        var result = await _authService.DirectPasswordLoginAsync(request, ip, ct);
         return StatusCode(result.StatusCode, result.Payload ?? new { message = result.Message });
     }
 
     [HttpPost("verify-otp")]
-    public async Task<IActionResult> VerifyOtp([FromBody] AdminVerifyOtpRequest request)
+    public async Task<IActionResult> VerifyOtp([FromBody] AdminVerifyOtpRequest request, CancellationToken ct)
     {
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        var result = await _authService.VerifyOtpAsync(request, ip);
+        var result = await _authService.VerifyOtpAsync(request, ip, ct);
         return StatusCode(result.StatusCode, result.Payload ?? new { message = result.Message });
     }
 
     [HttpPost("resend-otp")]
-    public async Task<IActionResult> ResendOtp([FromBody] AdminResendOtpRequest request)
+    public async Task<IActionResult> ResendOtp([FromBody] AdminResendOtpRequest request, CancellationToken ct)
     {
-        if (!ModelState.IsValid) return ValidationProblem(ModelState);
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        var result = await _authService.ResendOtpAsync(request, ip);
+        var result = await _authService.ResendOtpAsync(request, ip, ct);
         return StatusCode(result.StatusCode, result.Payload ?? new { message = result.Message });
     }
 
-    [Authorize(Roles = "ShowroomAdmin")]
+    [Authorize(Roles = Roles.ShowroomAdmin)]
     [HttpGet("me")]
-    public IActionResult GetCurrentAdmin()
+    public Task<IActionResult> GetCurrentAdmin(CancellationToken ct)
     {
-        return Ok(new
+        ct.ThrowIfCancellationRequested();
+        IActionResult response = Ok(new
         {
             email = User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("email"),
             fullName = User.Identity?.Name,
             role = User.FindFirstValue(ClaimTypes.Role)
         });
+        return Task.FromResult(response);
     }
 }

@@ -1,0 +1,53 @@
+using DivyaTraders.Domain.Entities;
+using DivyaTraders.Application.DTOs.Requests.Auth;
+using DivyaTraders.Application.DTOs.Requests.Surface;
+using DivyaTraders.Application.DTOs.Responses.Auth;
+using DivyaTraders.Application.DTOs.Responses.Dashboard;
+using DivyaTraders.Application.DTOs.Responses.Search;
+using DivyaTraders.Application.DTOs.Responses.Surface;
+
+namespace DivyaTraders.Application.Interfaces.Services;
+
+public interface IAuthService
+{
+    Task<AuthStepResult> InitiatePasswordLoginAsync(AdminLoginRequest request, string ipAddress, CancellationToken ct = default);
+    Task<AuthStepResult> DirectPasswordLoginAsync(AdminDirectLoginRequest request, string ipAddress, CancellationToken ct = default);
+    Task<AuthStepResult> VerifyOtpAsync(AdminVerifyOtpRequest request, string ipAddress, CancellationToken ct = default);
+    Task<AuthStepResult> ResendOtpAsync(AdminResendOtpRequest request, string ipAddress, CancellationToken ct = default);
+}
+
+public interface IEmailQueueService
+{
+    Task EnqueueAsync(string recipientEmail, string subject, string bodyText, string jobType, CancellationToken ct = default);
+}
+
+public interface IDashboardService
+{
+    Task<DashboardStatsResponse> GetDashboardAsync(CancellationToken ct = default);
+}
+
+public interface IShowroomService
+{
+    Task<object> GetHomeDataAsync(CancellationToken ct = default);
+    Task<List<SurfaceApplicationResponse>> GetSurfacesAsync(bool activeOnly = true, CancellationToken ct = default);
+    Task<SurfaceDetailResponse> GetSurfaceBySlugAsync(string slug, CancellationToken ct = default);
+    Task<SurfaceApplicationResponse> UpdateSurfaceAsync(int id, UpdateSurfaceRequest request, CancellationToken ct = default);
+    Task<UnifiedSearchResponse> UnifiedSearchAsync(string? query, CancellationToken ct = default);
+    Task<List<TileFeature>> GetFeaturesAsync(bool activeOnly = true, CancellationToken ct = default);
+    Task<TileFeature> CreateFeatureAsync(TileFeature feature, CancellationToken ct = default);
+    Task<TileFeature> UpdateFeatureAsync(int id, TileFeature input, CancellationToken ct = default);
+    Task DeleteFeatureAsync(int id, CancellationToken ct = default);
+    Task<List<AchievementStat>> GetAchievementsAsync(bool activeOnly = true, CancellationToken ct = default);
+    Task<AchievementStat> CreateAchievementAsync(AchievementStat stat, CancellationToken ct = default);
+    Task<AchievementStat> UpdateAchievementAsync(int id, AchievementStat input, CancellationToken ct = default);
+    Task DeleteAchievementAsync(int id, CancellationToken ct = default);
+    Task<List<HeroBanner>> GetBannersAsync(bool activeOnly = false, CancellationToken ct = default);
+    Task<HeroBanner> CreateBannerAsync(HeroBanner banner, CancellationToken ct = default);
+    Task<HeroBanner> UpdateBannerAsync(int id, HeroBanner input, CancellationToken ct = default);
+    Task DeleteBannerAsync(int id, CancellationToken ct = default);
+    Task<List<SiteContentBlock>> GetAllContentBlocksAsync(CancellationToken ct = default);
+    Task<SiteContentBlock> GetContentBlockByKeyAsync(string key, CancellationToken ct = default);
+    Task<SiteContentBlock> UpsertContentBlockAsync(string key, SiteContentBlock input, CancellationToken ct = default);
+    Task<List<AdminAuthAuditLog>> GetAuditLogsAsync(CancellationToken ct = default);
+    Task<List<EmailOutboxRecord>> GetEmailOutboxAsync(CancellationToken ct = default);
+}
