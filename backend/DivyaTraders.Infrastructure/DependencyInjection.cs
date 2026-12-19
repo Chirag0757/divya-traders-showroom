@@ -16,7 +16,7 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("DefaultConnection")
-            ?? "Server=CHIKU;Database=DivyaTraders;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
+            ?? "Server=.;Database=DivyaTraders;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True";
         var databaseProvider = configuration["DatabaseProvider"];
         var useSqlite = string.Equals(databaseProvider, "Sqlite", StringComparison.OrdinalIgnoreCase)
             || (string.IsNullOrWhiteSpace(databaseProvider) && !connectionString.Contains("Server=", StringComparison.OrdinalIgnoreCase));
@@ -29,7 +29,7 @@ public static class DependencyInjection
             }
             else
             {
-                options.UseSqlServer(connectionString);
+                options.UseSqlServer(connectionString, sql => sql.MigrationsAssembly("DivyaTraders.Api"));
             }
         });
 

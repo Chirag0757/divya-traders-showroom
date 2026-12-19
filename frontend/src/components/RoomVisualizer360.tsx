@@ -31,6 +31,8 @@ interface SceneMeta {
   id: RoomSceneId;
   label: string;
   fallbackPanoramaUrl: string;
+  maskUrl: string;
+  baseFloorLum: number;
   description: string;
 }
 
@@ -39,49 +41,65 @@ const SCENES: SceneMeta[] = [
     id: "living-room",
     label: "Living Room",
     fallbackPanoramaUrl: "/panoramas/living-room.jpg",
+    maskUrl: "/panoramas/masks/living-room.png",
+    baseFloorLum: 0.42,
     description: "Sunlit modern living room 360° architectural panorama",
   },
   {
     id: "hall",
     label: "Grand Hall",
     fallbackPanoramaUrl: "/panoramas/hall.jpg",
+    maskUrl: "/panoramas/masks/hall.png",
+    baseFloorLum: 0.26,
     description: "Grand architectural hall & chandelier foyer 360° panorama",
   },
   {
     id: "kitchen",
     label: "Kitchen & Island",
     fallbackPanoramaUrl: "/panoramas/kitchen.jpg",
+    maskUrl: "/panoramas/masks/kitchen.png",
+    baseFloorLum: 0.5,
     description: "Open-plan modern kitchen & island 360° panorama",
   },
   {
     id: "bathroom",
     label: "Spa Bathroom",
     fallbackPanoramaUrl: "/panoramas/bathroom.jpg",
+    maskUrl: "/panoramas/masks/bathroom.png",
+    baseFloorLum: 0.34,
     description: "Tiled walk-in shower & soaking tub 360° panorama",
   },
   {
     id: "terrace",
     label: "Outdoor Terrace",
     fallbackPanoramaUrl: "/panoramas/terrace.jpg",
+    maskUrl: "/panoramas/masks/terrace.png",
+    baseFloorLum: 0.38,
     description: "Stone-paved outdoor terrace & courtyard 360° panorama",
   },
   {
     id: "garden",
     label: "Garden Courtyard",
     fallbackPanoramaUrl: "/panoramas/garden.jpg",
+    maskUrl: "/panoramas/masks/garden.png",
+    baseFloorLum: 0.42,
     description: "Landscaped garden patio & walkways 360° panorama",
   },
   {
     id: "bedroom",
     label: "Master Bedroom",
     fallbackPanoramaUrl: "/panoramas/bedroom.jpg",
+    maskUrl: "/panoramas/masks/bedroom.png",
+    baseFloorLum: 0.62,
     description: "Luxury master bedroom suite 360° panorama",
   },
 ];
 
 /**
- * Pre-rendered photorealistic 360° equirectangular panoramas mapped by
+ * Studio pre-rendered photorealistic 360° equirectangular panoramas mapped by
  * ProductCode -> RoomSceneId -> Panorama URL.
+ * Any (Product, RoomSceneId) pair without an entry here is automatically fitted
+ * onto the selected room's floor/surface in real time by the WebGL shader.
  */
 const PRODUCT_PANORAMAS: Record<string, Partial<Record<RoomSceneId, string>>> = {
   "DT-MB-101": {
@@ -106,31 +124,93 @@ const PRODUCT_PANORAMAS: Record<string, Partial<Record<RoomSceneId, string>>> = 
     terrace: "/panoramas/products/DT-ST-301-terrace.jpg",
     garden: "/panoramas/products/DT-ST-301-garden.jpg",
   },
-  "DT-ST-306": {
-    terrace: "/panoramas/terrace.jpg",
-  },
-  "DT-CN-401": {
-    "living-room": "/panoramas/living-room.jpg",
-    garden: "/panoramas/garden.jpg",
-  },
-  "DT-CN-405": {
-    "living-room": "/panoramas/living-room.jpg",
-    bathroom: "/panoramas/bathroom.jpg",
-  },
-  "DT-3D-501": {
-    bathroom: "/panoramas/bathroom.jpg",
-    bedroom: "/panoramas/bedroom.jpg",
-  },
-  "DT-3D-504": {
-    bathroom: "/panoramas/bathroom.jpg",
-  },
-  "DT-DG-601": {
-    kitchen: "/panoramas/kitchen.jpg",
-  },
-  "DT-DG-605": {
-    "living-room": "/panoramas/living-room.jpg",
-  },
 };
+
+function parseTileRepeat(dimensions?: string): [number, number] {
+  if (!dimensions) return [1.25, 1.25];
+  const matches = dimensions.match(/\d+(?:\.\d+)?/g);
+  if (!matches || matches.length < 2) return [1.25, 1.25];
+  const wMm = parseFloat(matches[0]);
+  const hMm = parseFloat(matches[1]);
+  if (!Number.isFinite(wMm) || !Number.isFinite(hMm) || wMm <= 0 || hMm <= 0) {
+    return [1.25, 1.25];
+  }
+  const repX = Math.min(6.5, Math.max(0.45, 1000 / wMm));
+  const repY = Math.min(6.5, Math.max(0.45, 1000 / hMm));
+  return [repX, repY];
+}
+
+const VERTEX_SHADER = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const FRAGMENT_SHADER = `
+  uniform sampler2D uRoomTex;
+  uniform sampler2D uMaskTex;
+  uniform sampler2D uTileTex;
+  uniform float uUseDynamicTile;
+  uniform vec2 uTileRepeat;
+  uniform float uBaseFloorLum;
+  uniform float uGlossy;
+  varying vec2 vUv;
+
+  void main() {
+    vec3 roomRgb = texture2D(uRoomTex, vUv).rgb;
+
+    if (uUseDynamicTile < 0.5) {
+      gl_FragColor = vec4(roomRgb, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      return;
+    }
+
+    float mask = texture2D(uMaskTex, vUv).r;
+    if (mask < 0.01) {
+      gl_FragColor = vec4(roomRgb, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      return;
+    }
+
+    float lon = (vUv.x - 0.5) * 6.28318530718;
+    float lat = (vUv.y - 0.5) * 3.14159265359;
+
+    // Equirectangular floor-plane projection (camera height ~1.55m)
+    float sinLat = sin(lat);
+    float cosLat = cos(lat);
+    float t = 1.55 / max(-sinLat, 0.055);
+    vec2 floorPos = vec2(cosLat * cos(lon), cosLat * sin(lon)) * t;
+    vec2 floorUv = floorPos * uTileRepeat;
+
+    // Cylindrical wall fallback for vertical surfaces above horizon (e.g. bathroom shower walls)
+    vec2 wallUv = vec2(vUv.x * 7.5 * uTileRepeat.x, (vUv.y - 0.5) * 4.5 * uTileRepeat.y);
+    float floorBlend = smoothstep(-0.02, -0.09, lat);
+    vec2 tileUv = mix(wallUv, floorUv, floorBlend);
+
+    vec3 tileRgb = texture2D(uTileTex, tileUv).rgb;
+
+    // Subtle mortar/grout joint along tile boundaries
+    vec2 cell = fract(tileUv);
+    float edgeDist = min(min(cell.x, 1.0 - cell.x), min(cell.y, 1.0 - cell.y));
+    float grout = smoothstep(0.0, 0.022, edgeDist);
+    vec3 tileWithGrout = mix(tileRgb * 0.72, tileRgb, grout);
+
+    // Preserve contact shadows, sunlight beams, and glossy window reflections from base room
+    float roomLum = dot(roomRgb, vec3(0.2126, 0.7152, 0.0722));
+    float shade = clamp(roomLum / max(uBaseFloorLum, 0.08), 0.25, 1.32);
+    float spec = max(0.0, roomLum - uBaseFloorLum * 1.18) * uGlossy * 0.48;
+    vec3 litTile = clamp(tileWithGrout * shade + vec3(spec), 0.0, 1.0);
+
+    vec3 finalRgb = mix(roomRgb, litTile, mask);
+    gl_FragColor = vec4(finalRgb, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
 
 interface RoomVisualizer360Props {
   activeProduct: Product;
@@ -199,7 +279,7 @@ export function RoomVisualizer360({
   const autoRotateRef = useRef(autoRotate);
   autoRotateRef.current = autoRotate;
 
-  const sphereMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const sphereMatRef = useRef<THREE.ShaderMaterial | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const textureCacheRef = useRef<Map<string, THREE.Texture>>(new Map());
 
@@ -210,19 +290,6 @@ export function RoomVisualizer360({
     }
   }, [initialScene]);
 
-  // When switching tiles, keep the current sceneId if that tile has a fitted panorama for it;
-  // otherwise select the tile's best fitted 360° room so the tile and room always match.
-  useEffect(() => {
-    const mapped = PRODUCT_PANORAMAS[activeProduct.productCode];
-    if (!mapped) return;
-    if (mapped[sceneId]) return;
-    const next = resolveInitialScene(activeProduct, initialScene);
-    if (next !== sceneId) {
-      setSceneId(next);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeProduct.id, activeProduct.productCode]);
-
   useEffect(() => {
     const onFullscreenChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
@@ -231,17 +298,18 @@ export function RoomVisualizer360({
     return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
   }, []);
 
-  const productScenes = useMemo(() => {
-    const mapped = PRODUCT_PANORAMAS[activeProduct.productCode];
-    if (!mapped) return SCENES;
-    const fitted = SCENES.filter((s) => Boolean(mapped[s.id]));
-    return fitted.length > 0 ? fitted : SCENES;
-  }, [activeProduct.productCode]);
-
   const activeScene = SCENES.find((s) => s.id === sceneId) ?? SCENES[0];
-  const activePanoramaUrl =
-    PRODUCT_PANORAMAS[activeProduct.productCode]?.[sceneId] ??
-    activeScene.fallbackPanoramaUrl;
+  const studioPanoramaUrl = PRODUCT_PANORAMAS[activeProduct.productCode]?.[sceneId];
+  const useDynamicTile = !studioPanoramaUrl;
+  const activePanoramaUrl = studioPanoramaUrl ?? activeScene.fallbackPanoramaUrl;
+  const tileRepeat = useMemo(
+    () => parseTileRepeat(activeProduct.dimensions),
+    [activeProduct.dimensions]
+  );
+  const isGlossyFinish = useMemo(() => {
+    const finishes = activeProduct.finishes.join(" ").toLowerCase();
+    return /gloss|mirror|polish|satin|silk|lappato/.test(finishes);
+  }, [activeProduct.finishes]);
 
   // Initialize Three.js WebGL 360° equirectangular sphere once
   useEffect(() => {
@@ -280,7 +348,19 @@ export function RoomVisualizer360({
     const geometry = new THREE.SphereGeometry(50, 64, 48);
     geometry.scale(-1, 1, 1);
 
-    const material = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const material = new THREE.ShaderMaterial({
+      uniforms: {
+        uRoomTex: { value: null },
+        uMaskTex: { value: null },
+        uTileTex: { value: null },
+        uUseDynamicTile: { value: 0.0 },
+        uTileRepeat: { value: new THREE.Vector2(1.25, 1.25) },
+        uBaseFloorLum: { value: 0.42 },
+        uGlossy: { value: 0.5 },
+      },
+      vertexShader: VERTEX_SHADER,
+      fragmentShader: FRAGMENT_SHADER,
+    });
     sphereMatRef.current = material;
 
     const sphere = new THREE.Mesh(geometry, material);
@@ -393,51 +473,81 @@ export function RoomVisualizer360({
     };
   }, []);
 
-  // Load and swap the active 4K equirectangular panorama texture cleanly without resetting camera angle
+  // Load and swap room panorama, surface mask, and tile texture cleanly without resetting camera angle
   useEffect(() => {
     const mat = sphereMatRef.current;
     if (!mat) return;
 
-    const cached = textureCacheRef.current.get(activePanoramaUrl);
-    if (cached) {
-      mat.map = cached;
-      mat.needsUpdate = true;
-      setIsLoading(false);
-      return;
-    }
+    const loadTex = (url: string, options: { srgb?: boolean; repeat?: boolean } = {}) => {
+      const cacheKey = `${url}|r=${Boolean(options.repeat)}|s=${options.srgb !== false}`;
+      const cached = textureCacheRef.current.get(cacheKey);
+      if (cached) return Promise.resolve(cached);
+
+      return new Promise<THREE.Texture>((resolve, reject) => {
+        const loader = new THREE.TextureLoader();
+        loader.load(
+          url,
+          (tex) => {
+            tex.colorSpace = options.srgb === false ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+            tex.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 4;
+            if (options.repeat) {
+              tex.wrapS = THREE.RepeatWrapping;
+              tex.wrapT = THREE.RepeatWrapping;
+            }
+            textureCacheRef.current.set(cacheKey, tex);
+            resolve(tex);
+          },
+          undefined,
+          () => reject(new Error(`Failed to load texture: ${url}`))
+        );
+      });
+    };
 
     let cancelled = false;
     setIsLoading(true);
-    const loader = new THREE.TextureLoader();
-    loader.load(
-      activePanoramaUrl,
-      (tex) => {
-        if (cancelled) {
-          tex.dispose();
-          return;
-        }
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 4;
-        textureCacheRef.current.set(activePanoramaUrl, tex);
-        if (sphereMatRef.current) {
-          sphereMatRef.current.map = tex;
-          sphereMatRef.current.needsUpdate = true;
-        }
+
+    const roomPromise = loadTex(activePanoramaUrl, { srgb: true });
+    const maskPromise = useDynamicTile
+      ? loadTex(activeScene.maskUrl, { srgb: false }).catch(() => null)
+      : Promise.resolve(null);
+    const tilePromise =
+      useDynamicTile && activeProduct.primaryImageUrl
+        ? loadTex(activeProduct.primaryImageUrl, { srgb: true, repeat: true }).catch(() => null)
+        : Promise.resolve(null);
+
+    Promise.all([roomPromise, maskPromise, tilePromise])
+      .then(([roomTex, maskTex, tileTex]) => {
+        if (cancelled || !sphereMatRef.current) return;
+        const m = sphereMatRef.current;
+        m.uniforms.uRoomTex.value = roomTex;
+        m.uniforms.uMaskTex.value = maskTex;
+        m.uniforms.uTileTex.value = tileTex;
+        m.uniforms.uUseDynamicTile.value = useDynamicTile && maskTex && tileTex ? 1.0 : 0.0;
+        m.uniforms.uTileRepeat.value.set(tileRepeat[0], tileRepeat[1]);
+        m.uniforms.uBaseFloorLum.value = activeScene.baseFloorLum;
+        m.uniforms.uGlossy.value = isGlossyFinish ? 1.0 : 0.35;
+        m.needsUpdate = true;
         setIsLoading(false);
-      },
-      undefined,
-      () => {
+      })
+      .catch(() => {
         if (!cancelled) {
           setIsLoading(false);
           setWebglFallback(true);
         }
-      }
-    );
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [activePanoramaUrl]);
+  }, [
+    activePanoramaUrl,
+    activeScene.maskUrl,
+    activeScene.baseFloorLum,
+    activeProduct.primaryImageUrl,
+    useDynamicTile,
+    tileRepeat,
+    isGlossyFinish,
+  ]);
 
   const adjustZoom = (deltaFov: number) => {
     viewRef.current.fov = Math.max(35, Math.min(105, viewRef.current.fov + deltaFov));
@@ -573,7 +683,7 @@ export function RoomVisualizer360({
 
         {/* Loading Overlay */}
         {isLoading && !webglFallback && (
-          <div className="absolute inset-0 flex items-center justify-center bg-transparent z-10 pointer-events-none">
+          <div className="absolute inset-0 flex items-center justify-center bg-navy-950/40 backdrop-blur-sm z-10 pointer-events-none">
             <CenterTileLoader label={`Loading 360° ${activeScene.label}...`} lightText />
           </div>
         )}
@@ -696,7 +806,7 @@ export function RoomVisualizer360({
           <span className="text-[11px] uppercase tracking-wider text-stone-400 font-semibold mr-1">
             360° Space:
           </span>
-          {productScenes.map((s) => (
+          {SCENES.map((s) => (
             <button
               key={s.id}
               type="button"

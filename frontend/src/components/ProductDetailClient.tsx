@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -18,7 +18,7 @@ import {
 import type { Product } from "@/lib/types";
 import { ProductInquiryModal } from "./ProductInquiryModal";
 import { BackButton } from "./BackButton";
-import { TileImage } from "./TileImage";
+import { ProductGalleryShowcase } from "./ProductGalleryShowcase";
 
 interface ProductDetailClientProps {
   initialProduct: Product;
@@ -32,8 +32,10 @@ export function ProductDetailClient({
   visualizerTiles,
 }: ProductDetailClientProps) {
   const [product, setProduct] = useState<Product>(initialProduct);
-  const gallery = product.galleryImages.length > 0 ? product.galleryImages : [product.primaryImageUrl];
-  const [activeImage, setActiveImage] = useState<string>(product.primaryImageUrl || gallery[0]);
+
+  useEffect(() => {
+    setProduct(initialProduct);
+  }, [initialProduct]);
   const [changeTileDrawerOpen, setChangeTileDrawerOpen] = useState(false);
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [inquiryDefaultType, setInquiryDefaultType] = useState<"Request a Sample" | "Enquire About This Tile">(
@@ -42,7 +44,6 @@ export function ProductDetailClient({
 
   const handleSelectTile = (nextTile: Product) => {
     setProduct(nextTile);
-    setActiveImage(nextTile.primaryImageUrl);
     setChangeTileDrawerOpen(false);
     if (typeof window !== "undefined") {
       window.history.replaceState(null, "", `/products/${nextTile.slug}`);
@@ -99,54 +100,12 @@ export function ProductDetailClient({
 
       {/* Main Product Showcase */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:items-stretch">
           {/* Image Gallery */}
-          <div className="lg:col-span-6 space-y-4">
-            <div className="relative rounded-2xl overflow-hidden bg-white border border-stone-200 shadow-md aspect-[4/3]">
-              <TileImage
-                src={activeImage}
-                alt={product.name}
-                className="w-full h-full object-cover"
-              />
-              <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
-                <span className="px-3 py-1.5 rounded-lg bg-navy-950/90 text-white font-mono text-xs tracking-wider shadow-sm">
-                  {product.productCode}
-                </span>
-                {product.show360View && (
-                  <Link
-                    href={`/products/${product.slug}/360`}
-                    prefetch
-                    className="group btn-showroom btn-showroom-360 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-gold-400 text-xs font-bold uppercase tracking-wider shadow-sm"
-                  >
-                    <Compass className="w-3.5 h-3.5 transition-transform duration-500 group-hover:rotate-180" />
-                    <span>Open 360° View</span>
-                  </Link>
-                )}
-              </div>
-            </div>
-
-            {gallery.length > 1 && (
-              <div className="grid grid-cols-4 gap-3">
-                {gallery.map((imgUrl, idx) => (
-                  <button
-                    key={`${imgUrl}-${idx}`}
-                    type="button"
-                    onClick={() => setActiveImage(imgUrl)}
-                    className={`rounded-xl overflow-hidden border-2 aspect-square transition-all ${
-                      activeImage === imgUrl
-                        ? "border-gold-500 ring-2 ring-gold-500/30"
-                        : "border-stone-200 opacity-75 hover:opacity-100"
-                    }`}
-                  >
-                    <img src={imgUrl} alt={`${product.name} view ${idx + 1}`} className="w-full h-full object-cover" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <ProductGalleryShowcase product={product} />
 
           {/* Product Details & CTAs */}
-          <div className="lg:col-span-6 space-y-6">
+          <div className="lg:col-span-6 flex flex-col justify-between gap-6">
             <div>
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
                 {product.categoryName} · {product.productCode}

@@ -14,7 +14,7 @@ const RoomVisualizer360 = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[460px] sm:h-[560px] rounded-2xl border border-stone-200 bg-transparent flex items-center justify-center">
+      <div className="h-[460px] sm:h-[560px] rounded-2xl border border-stone-200 bg-navy-950/20 backdrop-blur-sm flex items-center justify-center">
         <CenterTileLoader label="Loading 360° Room View..." />
       </div>
     ),

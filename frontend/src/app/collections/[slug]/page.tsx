@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, BookOpen, Layers } from "lucide-react";
 import { fetchCategoryDetail } from "@/lib/server-api";
-import { ProductCard } from "@/components/ProductCard";
 import { BackButton } from "@/components/BackButton";
+import { CollectionProductsClient } from "@/components/CollectionProductsClient";
 
 export const dynamic = "force-dynamic";
 
@@ -85,17 +85,10 @@ export default async function CategoryDetailPage({
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        {data.products.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-stone-200 p-12 text-center">
-            <p className="text-slate-600">No active tile designs are currently listed in this collection.</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
-            {data.products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
+        <CollectionProductsClient
+          categoryName={data.category.name}
+          products={data.products}
+        />
       </section>
     </div>
   );

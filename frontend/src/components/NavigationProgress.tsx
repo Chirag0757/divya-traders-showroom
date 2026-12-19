@@ -104,7 +104,7 @@ function NavigationProgressInner() {
           style={{ width: `${progress}%` }}
         />
       </div>
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-transparent pointer-events-none">
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/35 backdrop-blur-sm pointer-events-none transition-opacity duration-200">
         <CenterTileLoader label="Loading..." />
       </div>
     </>

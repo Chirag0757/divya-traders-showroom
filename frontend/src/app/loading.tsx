@@ -3,8 +3,10 @@ import { CenterTileLoader } from "@/components/CenterTileLoader";
 
 export default function Loading() {
   return (
-    <div className="min-h-[75vh] w-full flex items-center justify-center bg-transparent">
-      <CenterTileLoader label="Loading Showroom..." />
+    <div className="relative min-h-[75vh] w-full">
+      <div className="fixed inset-0 z-[90] flex items-center justify-center bg-navy-950/35 backdrop-blur-sm pointer-events-none">
+        <CenterTileLoader label="Loading Showroom..." />
+      </div>
     </div>
   );
 }

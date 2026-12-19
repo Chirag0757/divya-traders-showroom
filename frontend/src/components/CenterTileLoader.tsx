@@ -50,10 +50,10 @@ export function CenterTileLoader({
       </div>
       {label && (
         <span
-          className={`text-[11px] font-bold uppercase tracking-[0.22em] px-3 py-1 rounded-full backdrop-blur-xs ${
+          className={`text-[11px] font-bold uppercase tracking-[0.22em] px-3.5 py-1 rounded-full backdrop-blur-sm ${
             lightText
-              ? "text-gold-300 bg-navy-950/45"
-              : "text-navy-950 bg-white/70 shadow-xs"
+              ? "text-gold-400 bg-navy-950/75 border border-gold-400/25 shadow-md"
+              : "text-navy-950 bg-white/90 border border-stone-200/80 shadow-md"
           }`}
         >
           {label}
