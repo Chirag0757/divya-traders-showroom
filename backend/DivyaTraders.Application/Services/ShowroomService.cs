@@ -1,4 +1,5 @@
 using AutoMapper;
+using DivyaTraders.Application.Common;
 using DivyaTraders.Application.Common.Exceptions;
 using DivyaTraders.Application.Common.Helpers;
 using DivyaTraders.Application.Interfaces.Services;
@@ -69,19 +70,10 @@ public class ShowroomService : IShowroomService
             };
         }, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);
 
-    public async Task<List<SurfaceApplicationResponse>> GetSurfacesAsync(bool activeOnly = true, CancellationToken ct = default)
+    public async Task<PagedResponse<SurfaceApplicationResponse>> GetPagedSurfacesAsync(PaginationRequest request, CancellationToken ct = default)
     {
-        if (activeOnly)
-        {
-            return await _cache.GetOrSetAsync(CacheKeys.SurfacesAll, async () =>
-            {
-                var items = await _contentRepository.GetSurfacesAsync(true, ct);
-                return _mapper.Map<List<SurfaceApplicationResponse>>(items);
-            }, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);
-        }
-
-        var all = await _contentRepository.GetSurfacesAsync(false, ct);
-        return _mapper.Map<List<SurfaceApplicationResponse>>(all);
+        var (items, totalRecords) = await _contentRepository.GetPagedSurfacesAsync(request, ct);
+        return PagedResponse<SurfaceApplicationResponse>.Create(_mapper.Map<List<SurfaceApplicationResponse>>(items), totalRecords, request.PageNumber, request.PageSize);
     }
 
     public async Task<SurfaceDetailResponse> GetSurfaceBySlugAsync(string slug, CancellationToken ct = default)
@@ -139,7 +131,6 @@ public class ShowroomService : IShowroomService
         s.Scene360Id = (request.Scene360Id ?? string.Empty).Trim();
 
         await _contentRepository.UpdateSurfaceAsync(s, ct);
-        await _cache.RemoveAsync(CacheKeys.SurfacesAll, ct);
         await _cache.RemoveAsync(CacheKeys.SurfaceBySlug(oldSlug), ct);
         await _cache.RemoveAsync(CacheKeys.SurfaceBySlug(s.Slug), ct);
         await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
@@ -180,15 +171,10 @@ public class ShowroomService : IShowroomService
         return new UnifiedSearchResponse(term, combined.Count, combined);
     }
 
-    public Task<List<TileFeature>> GetFeaturesAsync(bool activeOnly = true, CancellationToken ct = default) =>
-        activeOnly
-            ? _cache.GetOrSetAsync(CacheKeys.FeaturesAll, () => _contentRepository.GetFeaturesAsync(true, ct), TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(5), ct)
-            : _contentRepository.GetFeaturesAsync(false, ct);
-
     public async Task<TileFeature> CreateFeatureAsync(TileFeature feature, CancellationToken ct = default)
     {
         var created = await _contentRepository.AddFeatureAsync(feature, ct);
-        await InvalidateHomeAndKeyAsync(CacheKeys.FeaturesAll, ct);
+        await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
         return created;
     }
 
@@ -198,7 +184,7 @@ public class ShowroomService : IShowroomService
         f.Title = input.Title; f.Description = input.Description; f.TechnicalNote = input.TechnicalNote;
         f.IconName = input.IconName; f.DisplayOrder = input.DisplayOrder; f.IsActive = input.IsActive;
         await _contentRepository.UpdateFeatureAsync(f, ct);
-        await InvalidateHomeAndKeyAsync(CacheKeys.FeaturesAll, ct);
+        await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
         return f;
     }
 
@@ -206,18 +192,13 @@ public class ShowroomService : IShowroomService
     {
         var f = await _contentRepository.GetFeatureByIdAsync(id, ct) ?? throw new NotFoundException("Feature not found.");
         await _contentRepository.DeleteFeatureAsync(f, ct);
-        await InvalidateHomeAndKeyAsync(CacheKeys.FeaturesAll, ct);
+        await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
     }
-
-    public Task<List<AchievementStat>> GetAchievementsAsync(bool activeOnly = true, CancellationToken ct = default) =>
-        activeOnly
-            ? _cache.GetOrSetAsync(CacheKeys.AchievementsAll, () => _contentRepository.GetAchievementsAsync(true, ct), TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(5), ct)
-            : _contentRepository.GetAchievementsAsync(false, ct);
 
     public async Task<AchievementStat> CreateAchievementAsync(AchievementStat stat, CancellationToken ct = default)
     {
         var created = await _contentRepository.AddAchievementAsync(stat, ct);
-        await InvalidateHomeAndKeyAsync(CacheKeys.AchievementsAll, ct);
+        await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
         return created;
     }
 
@@ -228,7 +209,7 @@ public class ShowroomService : IShowroomService
         s.Description = input.Description; s.IconName = input.IconName;
         s.DisplayOrder = input.DisplayOrder; s.IsActive = input.IsActive;
         await _contentRepository.UpdateAchievementAsync(s, ct);
-        await InvalidateHomeAndKeyAsync(CacheKeys.AchievementsAll, ct);
+        await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
         return s;
     }
 
@@ -236,11 +217,26 @@ public class ShowroomService : IShowroomService
     {
         var s = await _contentRepository.GetAchievementByIdAsync(id, ct) ?? throw new NotFoundException("Achievement not found.");
         await _contentRepository.DeleteAchievementAsync(s, ct);
-        await InvalidateHomeAndKeyAsync(CacheKeys.AchievementsAll, ct);
+        await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
     }
 
-    public Task<List<HeroBanner>> GetBannersAsync(bool activeOnly = false, CancellationToken ct = default) =>
-        _contentRepository.GetBannersAsync(activeOnly, ct);
+    public async Task<PagedResponse<TileFeature>> GetPagedFeaturesAsync(PaginationRequest request, CancellationToken ct = default)
+    {
+        var (items, totalRecords) = await _contentRepository.GetPagedFeaturesAsync(request, ct);
+        return PagedResponse<TileFeature>.Create(items, totalRecords, request.PageNumber, request.PageSize);
+    }
+
+    public async Task<PagedResponse<AchievementStat>> GetPagedAchievementsAsync(PaginationRequest request, CancellationToken ct = default)
+    {
+        var (items, totalRecords) = await _contentRepository.GetPagedAchievementsAsync(request, ct);
+        return PagedResponse<AchievementStat>.Create(items, totalRecords, request.PageNumber, request.PageSize);
+    }
+
+    public async Task<PagedResponse<HeroBanner>> GetPagedBannersAsync(PaginationRequest request, CancellationToken ct = default)
+    {
+        var (items, totalRecords) = await _contentRepository.GetPagedBannersAsync(request, ct);
+        return PagedResponse<HeroBanner>.Create(items, totalRecords, request.PageNumber, request.PageSize);
+    }
 
     public async Task<HeroBanner> CreateBannerAsync(HeroBanner banner, CancellationToken ct = default)
     {
@@ -268,8 +264,11 @@ public class ShowroomService : IShowroomService
         await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
     }
 
-    public Task<List<SiteContentBlock>> GetAllContentBlocksAsync(CancellationToken ct = default) =>
-        _contentRepository.GetAllContentBlocksAsync(ct);
+    public async Task<PagedResponse<SiteContentBlock>> GetPagedContentBlocksAsync(PaginationRequest request, CancellationToken ct = default)
+    {
+        var (items, totalRecords) = await _contentRepository.GetPagedContentBlocksAsync(request, ct);
+        return PagedResponse<SiteContentBlock>.Create(items, totalRecords, request.PageNumber, request.PageSize);
+    }
 
     public async Task<SiteContentBlock> GetContentBlockByKeyAsync(string key, CancellationToken ct = default)
     {
@@ -291,11 +290,17 @@ public class ShowroomService : IShowroomService
         return block;
     }
 
-    public Task<List<AdminAuthAuditLog>> GetAuditLogsAsync(CancellationToken ct = default) =>
-        _contentRepository.GetRecentAuditLogsAsync(50, ct);
+    public async Task<PagedResponse<AdminAuthAuditLog>> GetPagedAuditLogsAsync(PaginationRequest request, CancellationToken ct = default)
+    {
+        var (items, totalRecords) = await _contentRepository.GetPagedAuditLogsAsync(request, ct);
+        return PagedResponse<AdminAuthAuditLog>.Create(items, totalRecords, request.PageNumber, request.PageSize);
+    }
 
-    public Task<List<EmailOutboxRecord>> GetEmailOutboxAsync(CancellationToken ct = default) =>
-        _contentRepository.GetRecentEmailOutboxAsync(50, ct);
+    public async Task<PagedResponse<EmailOutboxRecord>> GetPagedEmailOutboxAsync(PaginationRequest request, CancellationToken ct = default)
+    {
+        var (items, totalRecords) = await _contentRepository.GetPagedEmailOutboxAsync(request, ct);
+        return PagedResponse<EmailOutboxRecord>.Create(items, totalRecords, request.PageNumber, request.PageSize);
+    }
 
     private async Task InvalidateHomeAndKeyAsync(string key, CancellationToken ct)
     {

@@ -1,15 +1,15 @@
-using DivyaTraders.Application.Interfaces.Services;
-using DivyaTraders.Domain.Constants;
 using DivyaTraders.Application.Common;
 using DivyaTraders.Application.DTOs.Requests.Inquiry;
 using DivyaTraders.Application.DTOs.Responses.Inquiry;
+using DivyaTraders.Application.Interfaces.Services;
+using DivyaTraders.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DivyaTraders.Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/inquiries")]
 public class InquiryController : ControllerBase
 {
     private readonly IInquiryService _inquiryService;
@@ -20,22 +20,14 @@ public class InquiryController : ControllerBase
     }
 
     [Authorize(Roles = Roles.ShowroomAdmin)]
-    [HttpGet("GetAllProducts")]
+    [HttpGet("products")]
     public async Task<ActionResult<ApiResponse<PagedResponse<ProductInquiryResponse>>>> GetAllProducts([FromQuery] GetProductInquiriesRequest request, CancellationToken ct)
     {
         var result = await _inquiryService.GetPagedProductInquiriesAsync(request, ct);
         return Ok(ApiResponse<PagedResponse<ProductInquiryResponse>>.Ok(result, "Product inquiries retrieved successfully."));
     }
 
-    [Authorize(Roles = Roles.ShowroomAdmin)]
-    [HttpGet("GetAllContacts")]
-    public async Task<ActionResult<ApiResponse<PagedResponse<ContactRequestResponse>>>> GetAllContacts([FromQuery] GetContactRequestsRequest request, CancellationToken ct)
-    {
-        var result = await _inquiryService.GetPagedContactRequestsAsync(request, ct);
-        return Ok(ApiResponse<PagedResponse<ContactRequestResponse>>.Ok(result, "Contact requests retrieved successfully."));
-    }
-
-    [HttpPost("CreateProductInquiry")]
+    [HttpPost("products")]
     public async Task<ActionResult<ApiResponse<InquiryCreatedResponse>>> CreateProductInquiry([FromBody] CreateProductInquiryRequest request, CancellationToken ct)
     {
         var created = await _inquiryService.CreateProductInquiryAsync(request, ct);
@@ -43,7 +35,23 @@ public class InquiryController : ControllerBase
             ApiResponse<InquiryCreatedResponse>.Ok(created, created.Message));
     }
 
-    [HttpPost("CreateContactRequest")]
+    [Authorize(Roles = Roles.ShowroomAdmin)]
+    [HttpPatch("products/{id:int}/status")]
+    public async Task<ActionResult<ApiResponse<ProductInquiryResponse>>> UpdateProductStatus(int id, [FromBody] UpdateStatusRequest request, CancellationToken ct)
+    {
+        var updated = await _inquiryService.UpdateProductInquiryStatusAsync(id, request, ct);
+        return Ok(ApiResponse<ProductInquiryResponse>.Ok(updated, "Inquiry status updated successfully."));
+    }
+
+    [Authorize(Roles = Roles.ShowroomAdmin)]
+    [HttpGet("contacts")]
+    public async Task<ActionResult<ApiResponse<PagedResponse<ContactRequestResponse>>>> GetAllContacts([FromQuery] GetContactRequestsRequest request, CancellationToken ct)
+    {
+        var result = await _inquiryService.GetPagedContactRequestsAsync(request, ct);
+        return Ok(ApiResponse<PagedResponse<ContactRequestResponse>>.Ok(result, "Contact requests retrieved successfully."));
+    }
+
+    [HttpPost("contacts")]
     public async Task<ActionResult<ApiResponse<InquiryCreatedResponse>>> CreateContactRequest([FromBody] CreateContactRequest request, CancellationToken ct)
     {
         var created = await _inquiryService.CreateContactRequestAsync(request, ct);
@@ -52,15 +60,7 @@ public class InquiryController : ControllerBase
     }
 
     [Authorize(Roles = Roles.ShowroomAdmin)]
-    [HttpPut("UpdateProductStatus/{id:int}")]
-    public async Task<ActionResult<ApiResponse<ProductInquiryResponse>>> UpdateProductStatus(int id, [FromBody] UpdateStatusRequest request, CancellationToken ct)
-    {
-        var updated = await _inquiryService.UpdateProductInquiryStatusAsync(id, request, ct);
-        return Ok(ApiResponse<ProductInquiryResponse>.Ok(updated, "Inquiry status updated successfully."));
-    }
-
-    [Authorize(Roles = Roles.ShowroomAdmin)]
-    [HttpPut("UpdateContactStatus/{id:int}")]
+    [HttpPatch("contacts/{id:int}/status")]
     public async Task<ActionResult<ApiResponse<ContactRequestResponse>>> UpdateContactStatus(int id, [FromBody] UpdateStatusRequest request, CancellationToken ct)
     {
         var updated = await _inquiryService.UpdateContactStatusAsync(id, request, ct);

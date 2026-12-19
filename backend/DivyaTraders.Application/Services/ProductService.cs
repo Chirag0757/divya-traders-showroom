@@ -47,50 +47,6 @@ public class ProductService : IProductService
         }, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(2), ct);
     }
 
-    public async Task<List<ProductResponse>> GetAllAsync(int? categoryId = null, CancellationToken ct = default)
-    {
-        var version = await _cache.GetVersionAsync(CacheKeys.ProductsListVersion, ct);
-        var cacheKey = $"{CacheKeys.ProductsPrefix}:v{version}:all:cat{categoryId}";
-
-        return await _cache.GetOrSetAsync(cacheKey, async () =>
-        {
-            var items = await _productRepository.GetAllAsync(categoryId, ct);
-            return _mapper.Map<List<ProductResponse>>(items);
-        }, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(2), ct);
-    }
-
-    public async Task<List<ProductResponse>> GetShowroomProductsAsync(string? categorySlug = null, string? surface = null, bool? featured = null, string? q = null, CancellationToken ct = default)
-    {
-        var version = await _cache.GetVersionAsync(CacheKeys.ProductsListVersion, ct);
-        var cacheKey = $"{CacheKeys.ProductsPrefix}:v{version}:showroom:cs{categorySlug}:sf{surface}:f{featured}:q{q}";
-
-        return await _cache.GetOrSetAsync(cacheKey, async () =>
-        {
-            var items = await _productRepository.GetActiveForShowroomAsync(categorySlug, featured, ct);
-
-            if (!string.IsNullOrWhiteSpace(surface))
-            {
-                items = items
-                    .Where(p => JsonMappingHelper.ParseList(p.ApplicationsJson)
-                        .Any(a => a.Equals(surface, StringComparison.OrdinalIgnoreCase)))
-                    .ToList();
-            }
-
-            if (!string.IsNullOrWhiteSpace(q))
-            {
-                var term = q.Trim();
-                items = items
-                    .Where(p => p.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
-                                || p.ProductCode.Contains(term, StringComparison.OrdinalIgnoreCase)
-                                || p.ShortDescription.Contains(term, StringComparison.OrdinalIgnoreCase)
-                                || (p.Category?.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false))
-                    .ToList();
-            }
-
-            return _mapper.Map<List<ProductResponse>>(items);
-        }, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(2), ct);
-    }
-
     public async Task<ProductResponse> GetByIdAsync(int id, CancellationToken ct = default)
     {
         var version = await _cache.GetVersionAsync(CacheKeys.ProductsListVersion, ct);

@@ -1,3 +1,4 @@
+using DivyaTraders.Application.Common;
 using DivyaTraders.Domain.Entities;
 using DivyaTraders.Application.DTOs.Requests.Auth;
 using DivyaTraders.Application.DTOs.Requests.Surface;
@@ -29,25 +30,25 @@ public interface IDashboardService
 public interface IShowroomService
 {
     Task<object> GetHomeDataAsync(CancellationToken ct = default);
-    Task<List<SurfaceApplicationResponse>> GetSurfacesAsync(bool activeOnly = true, CancellationToken ct = default);
+    Task<PagedResponse<SurfaceApplicationResponse>> GetPagedSurfacesAsync(PaginationRequest request, CancellationToken ct = default);
     Task<SurfaceDetailResponse> GetSurfaceBySlugAsync(string slug, CancellationToken ct = default);
     Task<SurfaceApplicationResponse> UpdateSurfaceAsync(int id, UpdateSurfaceRequest request, CancellationToken ct = default);
     Task<UnifiedSearchResponse> UnifiedSearchAsync(string? query, CancellationToken ct = default);
-    Task<List<TileFeature>> GetFeaturesAsync(bool activeOnly = true, CancellationToken ct = default);
+    Task<PagedResponse<TileFeature>> GetPagedFeaturesAsync(PaginationRequest request, CancellationToken ct = default);
     Task<TileFeature> CreateFeatureAsync(TileFeature feature, CancellationToken ct = default);
     Task<TileFeature> UpdateFeatureAsync(int id, TileFeature input, CancellationToken ct = default);
     Task DeleteFeatureAsync(int id, CancellationToken ct = default);
-    Task<List<AchievementStat>> GetAchievementsAsync(bool activeOnly = true, CancellationToken ct = default);
+    Task<PagedResponse<AchievementStat>> GetPagedAchievementsAsync(PaginationRequest request, CancellationToken ct = default);
     Task<AchievementStat> CreateAchievementAsync(AchievementStat stat, CancellationToken ct = default);
     Task<AchievementStat> UpdateAchievementAsync(int id, AchievementStat input, CancellationToken ct = default);
     Task DeleteAchievementAsync(int id, CancellationToken ct = default);
-    Task<List<HeroBanner>> GetBannersAsync(bool activeOnly = false, CancellationToken ct = default);
+    Task<PagedResponse<HeroBanner>> GetPagedBannersAsync(PaginationRequest request, CancellationToken ct = default);
     Task<HeroBanner> CreateBannerAsync(HeroBanner banner, CancellationToken ct = default);
     Task<HeroBanner> UpdateBannerAsync(int id, HeroBanner input, CancellationToken ct = default);
     Task DeleteBannerAsync(int id, CancellationToken ct = default);
-    Task<List<SiteContentBlock>> GetAllContentBlocksAsync(CancellationToken ct = default);
+    Task<PagedResponse<SiteContentBlock>> GetPagedContentBlocksAsync(PaginationRequest request, CancellationToken ct = default);
     Task<SiteContentBlock> GetContentBlockByKeyAsync(string key, CancellationToken ct = default);
     Task<SiteContentBlock> UpsertContentBlockAsync(string key, SiteContentBlock input, CancellationToken ct = default);
-    Task<List<AdminAuthAuditLog>> GetAuditLogsAsync(CancellationToken ct = default);
-    Task<List<EmailOutboxRecord>> GetEmailOutboxAsync(CancellationToken ct = default);
+    Task<PagedResponse<AdminAuthAuditLog>> GetPagedAuditLogsAsync(PaginationRequest request, CancellationToken ct = default);
+    Task<PagedResponse<EmailOutboxRecord>> GetPagedEmailOutboxAsync(PaginationRequest request, CancellationToken ct = default);
 }

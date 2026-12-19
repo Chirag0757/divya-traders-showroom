@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { CheckCircle2, Send } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetchData } from "@/lib/api";
 
 export function ContactFormClient() {
   const [name, setName] = useState("");
@@ -20,7 +20,7 @@ export function ContactFormClient() {
     setSubmitting(true);
     setError(null);
     try {
-      const res = await apiFetch<{ referenceNumber: string; message: string }>("/api/inquiries/contact", {
+      const res = await apiFetchData<{ referenceNumber: string; message: string }>("/api/inquiries/contacts", {
         method: "POST",
         body: JSON.stringify({ name, email, phone, company, subject, message }),
       });

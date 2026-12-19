@@ -8,14 +8,9 @@ public static class Roles
 public static class CacheKeys
 {
     public const string HomeShowroom = "divyatraders:showroom:home";
-    public const string CategoriesAll = "divyatraders:categories:all";
-    public const string CategoriesActive = "divyatraders:categories:active";
     public const string ProductsPrefix = "divyatraders:products";
     public const string CatalogsPrefix = "divyatraders:catalogs";
     public const string ServicesPrefix = "divyatraders:services";
-    public const string SurfacesAll = "divyatraders:surfaces:active";
-    public const string FeaturesAll = "divyatraders:features:active";
-    public const string AchievementsAll = "divyatraders:achievements:active";
     public const string ContentPrefix = "divyatraders:content";
     public const string DashboardStats = "divyatraders:admin:dashboard";
 

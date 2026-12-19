@@ -1,7 +1,7 @@
 using System.Security.Claims;
+using DivyaTraders.Application.DTOs.Requests.Auth;
 using DivyaTraders.Application.Interfaces.Services;
 using DivyaTraders.Domain.Constants;
-using DivyaTraders.Application.DTOs.Requests.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,11 +9,11 @@ namespace DivyaTraders.Api.Controllers;
 
 [ApiController]
 [Route("api/admin/auth")]
-public class AdminAuthController : ControllerBase
+public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
 
-    public AdminAuthController(IAuthService authService)
+    public AuthController(IAuthService authService)
     {
         _authService = authService;
     }
@@ -52,15 +52,11 @@ public class AdminAuthController : ControllerBase
 
     [Authorize(Roles = Roles.ShowroomAdmin)]
     [HttpGet("me")]
-    public Task<IActionResult> GetCurrentAdmin(CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        IActionResult response = Ok(new
+    public IActionResult GetCurrentAdmin() =>
+        Ok(new
         {
             email = User.FindFirstValue(ClaimTypes.Email) ?? User.FindFirstValue("email"),
             fullName = User.Identity?.Name,
             role = User.FindFirstValue(ClaimTypes.Role)
         });
-        return Task.FromResult(response);
-    }
 }

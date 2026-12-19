@@ -52,18 +52,6 @@ public class CatalogService : ICatalogService
         }, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);
     }
 
-    public async Task<List<CatalogResponse>> GetAllAsync(bool activeOnly = false, CancellationToken ct = default)
-    {
-        var version = await _cache.GetVersionAsync(CacheKeys.CatalogsListVersion, ct);
-        var cacheKey = $"{CacheKeys.CatalogsPrefix}:v{version}:all:a{activeOnly}";
-
-        return await _cache.GetOrSetAsync(cacheKey, async () =>
-        {
-            var items = await _catalogRepository.GetAllAsync(activeOnly, ct);
-            return _mapper.Map<List<CatalogResponse>>(items);
-        }, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);
-    }
-
     public async Task<CatalogResponse> GetByIdAsync(int id, CancellationToken ct = default)
     {
         var cacheKey = CacheKeys.CatalogById(id);

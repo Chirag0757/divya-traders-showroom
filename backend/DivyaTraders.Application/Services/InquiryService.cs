@@ -43,12 +43,6 @@ public class InquiryService : IInquiryService
         return PagedResponse<ProductInquiryResponse>.Create(_mapper.Map<List<ProductInquiryResponse>>(items), totalRecords, request.PageNumber, request.PageSize);
     }
 
-    public async Task<List<ProductInquiryResponse>> GetProductInquiriesAsync(string? status = null, CancellationToken ct = default)
-    {
-        var items = await _inquiryRepository.GetProductInquiriesAsync(status, ct);
-        return _mapper.Map<List<ProductInquiryResponse>>(items);
-    }
-
     public async Task<InquiryCreatedResponse> CreateProductInquiryAsync(CreateProductInquiryRequest request, CancellationToken ct = default)
     {
         var product = await _productRepository.GetByIdAsync(request.ProductId, includeCategory: false, ct);
@@ -127,12 +121,6 @@ public class InquiryService : IInquiryService
     {
         var (items, totalRecords) = await _inquiryRepository.GetPagedContactRequestsAsync(request, ct);
         return PagedResponse<ContactRequestResponse>.Create(_mapper.Map<List<ContactRequestResponse>>(items), totalRecords, request.PageNumber, request.PageSize);
-    }
-
-    public async Task<List<ContactRequestResponse>> GetContactRequestsAsync(string? status = null, CancellationToken ct = default)
-    {
-        var items = await _inquiryRepository.GetContactRequestsAsync(status, ct);
-        return _mapper.Map<List<ContactRequestResponse>>(items);
     }
 
     public async Task<InquiryCreatedResponse> CreateContactRequestAsync(CreateContactRequest request, CancellationToken ct = default)

@@ -39,10 +39,11 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
 
   useEffect(() => {
     if (initialCategories.length > 0) return;
-    fetch("/api/categories")
-      .then((r) => (r.ok ? r.json() : []))
-      .then((data) => {
-        if (Array.isArray(data)) setCategories(data);
+    fetch("/api/categories?pageNumber=1&pageSize=100&isActive=true&sortBy=DisplayOrder&sortDirection=ASC")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        const items = res?.data?.items;
+        if (Array.isArray(items)) setCategories(items);
       })
       .catch(() => {});
   }, [initialCategories.length]);

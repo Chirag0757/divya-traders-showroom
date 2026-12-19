@@ -1,29 +1,55 @@
 "use client";
 
-import React, { useState } from "react";
-import { Edit2, Eye, EyeOff, Plus, Trash2, Upload, Box } from "lucide-react";
-import type { Category, Product } from "@/lib/types";
+import React, { useCallback, useEffect, useState } from "react";
+import { Box, Edit2, Eye, EyeOff, Plus, Trash2, Upload } from "lucide-react";
+import type { ApiResponse, Category, PagedResponse, Product } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
+import { AdminModal } from "./AdminModal";
+import { AdminPaginationBar } from "./AdminPaginationBar";
 
 interface AdminCatalogManagerTabProps {
   token: string;
   categories: Category[];
-  products: Product[];
+  totalProductsCount: number;
   onRefresh: () => Promise<void>;
 }
+
+const EMPTY_PAGED = <T,>(pageSize: number): PagedResponse<T> => ({
+  items: [],
+  pageNumber: 1,
+  pageSize,
+  totalRecords: 0,
+  totalPages: 1,
+  hasPreviousPage: false,
+  hasNextPage: false,
+});
 
 export function AdminCatalogManagerTab({
   token,
   categories,
-  products,
+  totalProductsCount,
   onRefresh,
 }: AdminCatalogManagerTabProps) {
   const [subTab, setSubTab] = useState<"products" | "categories">("products");
-  const [prodSearch, setProdSearch] = useState("");
-  const [prodCatFilter, setProdCatFilter] = useState<string>("all");
-  const [prodPage, setProdPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // Server-side Products state
+  const [prodSearch, setProdSearch] = useState("");
+  const [debouncedProdSearch, setDebouncedProdSearch] = useState("");
+  const [prodCatFilter, setProdCatFilter] = useState<string>("all");
+  const [prodPage, setProdPage] = useState(1);
+  const [prodPageSize, setProdPageSize] = useState(10);
+  const [prodLoading, setProdLoading] = useState(false);
+  const [prodPaged, setProdPaged] = useState<PagedResponse<Product>>(() => EMPTY_PAGED(10));
+
+  // Server-side Categories state
+  const [catSearch, setCatSearch] = useState("");
+  const [debouncedCatSearch, setDebouncedCatSearch] = useState("");
+  const [catPage, setCatPage] = useState(1);
+  const [catPageSize, setCatPageSize] = useState(10);
+  const [catLoading, setCatLoading] = useState(false);
+  const [catPaged, setCatPaged] = useState<PagedResponse<Category>>(() => EMPTY_PAGED(10));
 
   // Category Form State
   const [editingCat, setEditingCat] = useState<Category | null>(null);
@@ -49,7 +75,7 @@ export function AdminCatalogManagerTab({
   const [pDims, setPDims] = useState("600 × 1200 mm");
   const [pThick, setPThick] = useState("9.5 mm");
   const [pCarton, setPCarton] = useState("1.44 sq.m / 2 slabs");
-  const [pColors, setPColors] = useState("Ivory White, Gold Vein");
+  const [pColors, setPColors] = useState("Ivory White, Warm Gold");
   const [pFinishes, setPFinishes] = useState("High Gloss, Satin Matte");
   const [pApps, setPApps] = useState("Floor, Wall");
   const [pFeatures, setPFeatures] = useState("Water resistant, Rectified edge, Stain resistant");
@@ -59,8 +85,76 @@ export function AdminCatalogManagerTab({
   const [pActive, setPActive] = useState(true);
   const [pFeatured, setPFeatured] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const authHeaders = { Authorization: `Bearer ${token}` };
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedProdSearch(prodSearch), 250);
+    return () => clearTimeout(t);
+  }, [prodSearch]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedCatSearch(catSearch), 250);
+    return () => clearTimeout(t);
+  }, [catSearch]);
+
+  const loadProducts = useCallback(async () => {
+    setProdLoading(true);
+    try {
+      const params = new URLSearchParams({
+        pageNumber: String(prodPage),
+        pageSize: String(prodPageSize),
+        sortBy: "UpdatedAtUtc",
+        sortDirection: "DESC",
+      });
+      if (debouncedProdSearch.trim()) params.set("search", debouncedProdSearch.trim());
+      if (prodCatFilter !== "all") params.set("categoryId", prodCatFilter);
+
+      const res = await apiFetch<ApiResponse<PagedResponse<Product>>>(`/api/products?${params}`, {
+        headers: authHeaders,
+      });
+      setProdPaged(res.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load products.");
+    } finally {
+      setProdLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, prodPage, prodPageSize, debouncedProdSearch, prodCatFilter]);
+
+  const loadCategories = useCallback(async () => {
+    setCatLoading(true);
+    try {
+      const params = new URLSearchParams({
+        pageNumber: String(catPage),
+        pageSize: String(catPageSize),
+        sortBy: "DisplayOrder",
+        sortDirection: "ASC",
+      });
+      if (debouncedCatSearch.trim()) params.set("search", debouncedCatSearch.trim());
+
+      const res = await apiFetch<ApiResponse<PagedResponse<Category>>>(`/api/categories?${params}`, {
+        headers: authHeaders,
+      });
+      setCatPaged(res.data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load categories.");
+    } finally {
+      setCatLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, catPage, catPageSize, debouncedCatSearch]);
+
+  useEffect(() => {
+    loadProducts();
+  }, [loadProducts]);
+
+  useEffect(() => {
+    if (subTab === "categories") {
+      loadCategories();
+    }
+  }, [subTab, loadCategories]);
 
   const uploadFile = async (file: File, folder: string, onUrl: (url: string) => void) => {
     setUploading(true);
@@ -78,7 +172,7 @@ export function AdminCatalogManagerTab({
         throw new Error(err.message || "Upload failed");
       }
       const data = await res.json();
-      onUrl(data.url);
+      onUrl(data.data?.url ?? data.url);
       setNotice("Image uploaded successfully.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed.");
@@ -88,6 +182,8 @@ export function AdminCatalogManagerTab({
   };
 
   const openNewCategory = () => {
+    setError(null);
+    setNotice(null);
     setEditingCat(null);
     setCatName("");
     setCatSlug("");
@@ -100,6 +196,8 @@ export function AdminCatalogManagerTab({
   };
 
   const openEditCategory = (c: Category) => {
+    setError(null);
+    setNotice(null);
     setEditingCat(c);
     setCatName(c.name);
     setCatSlug(c.slug);
@@ -115,6 +213,7 @@ export function AdminCatalogManagerTab({
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setSaving(true);
     try {
       const payload = {
         name: catName,
@@ -126,14 +225,14 @@ export function AdminCatalogManagerTab({
         displayOrder: Number(catOrder),
       };
       if (editingCat) {
-        await apiFetch(`/api/admin/categories/${editingCat.id}`, {
+        await apiFetch(`/api/categories/${editingCat.id}`, {
           method: "PUT",
           headers: authHeaders,
           body: JSON.stringify(payload),
         });
         setNotice(`Category "${catName}" updated.`);
       } else {
-        await apiFetch("/api/admin/categories", {
+        await apiFetch("/api/categories", {
           method: "POST",
           headers: authHeaders,
           body: JSON.stringify(payload),
@@ -141,9 +240,11 @@ export function AdminCatalogManagerTab({
         setNotice(`Category "${catName}" created.`);
       }
       setCatFormOpen(false);
-      await onRefresh();
+      await Promise.all([loadCategories(), onRefresh()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save category.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -152,18 +253,20 @@ export function AdminCatalogManagerTab({
     setError(null);
     setNotice(null);
     try {
-      await apiFetch(`/api/admin/categories/${c.id}`, {
+      await apiFetch(`/api/categories/${c.id}`, {
         method: "DELETE",
         headers: authHeaders,
       });
       setNotice(`Category "${c.name}" deleted.`);
-      await onRefresh();
+      await Promise.all([loadCategories(), onRefresh()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not delete category.");
     }
   };
 
   const openNewProduct = () => {
+    setError(null);
+    setNotice(null);
     setEditingProd(null);
     setPCatId(categories[0]?.id || 1);
     setPName("");
@@ -188,6 +291,8 @@ export function AdminCatalogManagerTab({
   };
 
   const openEditProduct = (p: Product) => {
+    setError(null);
+    setNotice(null);
     setEditingProd(p);
     setPCatId(p.categoryId);
     setPName(p.name);
@@ -219,6 +324,7 @@ export function AdminCatalogManagerTab({
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setSaving(true);
     const splitCsv = (v: string) =>
       v
         .split(",")
@@ -259,36 +365,39 @@ export function AdminCatalogManagerTab({
 
     try {
       if (editingProd) {
-        await apiFetch(`/api/admin/products/${editingProd.id}`, {
+        await apiFetch(`/api/products/${editingProd.id}`, {
           method: "PUT",
           headers: authHeaders,
           body: JSON.stringify(payload),
         });
         setNotice(`Product "${pName}" updated.`);
       } else {
-        await apiFetch("/api/admin/products", {
+        await apiFetch("/api/products", {
           method: "POST",
           headers: authHeaders,
           body: JSON.stringify(payload),
         });
         setNotice(`Product "${pName}" created.`);
+        setProdPage(1);
       }
       setProdFormOpen(false);
-      await onRefresh();
+      await Promise.all([loadProducts(), onRefresh()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save product.");
+    } finally {
+      setSaving(false);
     }
   };
 
   const toggleProductFlag = async (p: Product, field: "isActive" | "show360View") => {
     setError(null);
     try {
-      await apiFetch(`/api/admin/products/${p.id}/visibility`, {
+      await apiFetch(`/api/products/${p.id}/visibility`, {
         method: "PATCH",
         headers: authHeaders,
         body: JSON.stringify({ [field]: !p[field] }),
       });
-      await onRefresh();
+      await Promise.all([loadProducts(), onRefresh()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update visibility.");
     }
@@ -298,25 +407,27 @@ export function AdminCatalogManagerTab({
     if (!confirm(`Soft-delete "${p.name}" (${p.productCode})? It will no longer appear on the public showroom.`)) return;
     setError(null);
     try {
-      await apiFetch(`/api/admin/products/${p.id}`, {
+      await apiFetch(`/api/products/${p.id}`, {
         method: "DELETE",
         headers: authHeaders,
       });
       setNotice(`Product "${p.name}" soft-deleted.`);
-      await onRefresh();
+      await Promise.all([loadProducts(), onRefresh()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete product.");
     }
   };
 
+  const prodBadgeCount = prodPaged.totalRecords || totalProductsCount;
+
   return (
     <div className="space-y-6">
-      {error && (
+      {error && !prodFormOpen && !catFormOpen && (
         <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
           {error}
         </div>
       )}
-      {notice && (
+      {notice && !prodFormOpen && !catFormOpen && (
         <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
           {notice}
         </div>
@@ -331,7 +442,7 @@ export function AdminCatalogManagerTab({
               subTab === "products" ? "bg-navy-900 text-white" : "text-slate-600 hover:text-navy-900"
             }`}
           >
-            Products ({products.length})
+            Products ({prodBadgeCount})
           </button>
           <button
             type="button"
@@ -340,7 +451,7 @@ export function AdminCatalogManagerTab({
               subTab === "categories" ? "bg-navy-900 text-white" : "text-slate-600 hover:text-navy-900"
             }`}
           >
-            Categories ({categories.length})
+            Categories ({catPaged.totalRecords || categories.length})
           </button>
         </div>
 
@@ -354,40 +465,29 @@ export function AdminCatalogManagerTab({
         </button>
       </div>
 
-      {/* PRODUCTS TABLE */}
-      {subTab === "products" && (() => {
-        const term = prodSearch.trim().toLowerCase();
-        const filteredProds = products.filter((p) => {
-          const catOk = prodCatFilter === "all" || String(p.categoryId) === prodCatFilter;
-          if (!catOk) return false;
-          if (!term) return true;
-          return (
-            p.name.toLowerCase().includes(term) ||
-            p.productCode.toLowerCase().includes(term) ||
-            p.categoryName.toLowerCase().includes(term)
-          );
-        });
-        const PAGE_SIZE = 25;
-        const totalPages = Math.max(1, Math.ceil(filteredProds.length / PAGE_SIZE));
-        const safePage = Math.min(prodPage, totalPages);
-        const visibleProds = filteredProds.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-
-        return (
+      {/* PRODUCTS TABLE (SERVER-SIDE PAGINATED) */}
+      {subTab === "products" && (
         <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
           <div className="p-4 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3 bg-stone-50/70">
             <input
               type="search"
               value={prodSearch}
-              onChange={(e) => { setProdSearch(e.target.value); setProdPage(1); }}
-              placeholder="Filter tiles by name, SKU, or category..."
+              onChange={(e) => {
+                setProdSearch(e.target.value);
+                setProdPage(1);
+              }}
+              placeholder="Search tiles by name, SKU, or category..."
               className="flex-1 min-w-[220px] px-3.5 py-2 text-sm bg-white border border-stone-300 rounded-lg"
             />
             <select
               value={prodCatFilter}
-              onChange={(e) => { setProdCatFilter(e.target.value); setProdPage(1); }}
+              onChange={(e) => {
+                setProdCatFilter(e.target.value);
+                setProdPage(1);
+              }}
               className="px-3.5 py-2 text-sm bg-white border border-stone-300 rounded-lg"
             >
-              <option value="all">All Categories ({products.length})</option>
+              <option value="all">All Categories ({totalProductsCount})</option>
               {categories.map((c) => (
                 <option key={c.id} value={String(c.id)}>
                   {c.name} ({c.productCount})
@@ -395,7 +495,7 @@ export function AdminCatalogManagerTab({
               ))}
             </select>
             <span className="text-xs font-mono text-slate-500">
-              {filteredProds.length} matching · Page {safePage}/{totalPages}
+              {prodLoading ? "Loading..." : `${prodPaged.totalRecords} matching · Page ${prodPaged.pageNumber}/${Math.max(1, prodPaged.totalPages)}`}
             </span>
           </div>
           <div className="overflow-x-auto">
@@ -411,102 +511,115 @@ export function AdminCatalogManagerTab({
                   <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
-                {visibleProds.map((p) => (
-                  <tr key={p.id} className="hover:bg-stone-50/70">
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={p.primaryImageUrl}
-                          alt={p.name}
-                          className="w-11 h-11 rounded-lg object-cover border border-stone-200 shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <p className="font-semibold text-navy-950 truncate">{p.name}</p>
-                          <p className="text-xs text-slate-500 truncate">{p.applications.join(", ")}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5 font-mono text-xs text-slate-600">{p.productCode}</td>
-                    <td className="px-5 py-3.5 text-slate-700">{p.categoryName}</td>
-                    <td className="px-5 py-3.5 text-xs text-slate-600">{p.dimensions}</td>
-                    <td className="px-5 py-3.5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => toggleProductFlag(p, "show360View")}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          p.show360View ? "bg-gold-100 text-gold-600" : "bg-stone-100 text-slate-500"
-                        }`}
-                      >
-                        <Box className="w-3.5 h-3.5" />
-                        {p.show360View ? "ON" : "OFF"}
-                      </button>
-                    </td>
-                    <td className="px-5 py-3.5 text-center">
-                      <button
-                        type="button"
-                        onClick={() => toggleProductFlag(p, "isActive")}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          p.isActive ? "bg-emerald-100 text-emerald-700" : "bg-stone-200 text-slate-600"
-                        }`}
-                      >
-                        {p.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                        {p.isActive ? "Active" : "Hidden"}
-                      </button>
-                    </td>
-                    <td className="px-5 py-3.5 text-right space-x-2">
-                      <button
-                        type="button"
-                        onClick={() => openEditProduct(p)}
-                        className="p-2 rounded-lg text-navy-900 hover:bg-stone-100"
-                        title="Edit tile"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => softDeleteProduct(p)}
-                        className="p-2 rounded-lg text-red-600 hover:bg-red-50"
-                        title="Soft delete tile"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+              <tbody className={`divide-y divide-stone-100 ${prodLoading ? "opacity-60" : ""}`}>
+                {prodPaged.items.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-5 py-10 text-center text-slate-500 text-sm">
+                      {prodLoading ? "Loading products..." : "No matching tile products found."}
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  prodPaged.items.map((p) => (
+                    <tr key={p.id} className="hover:bg-stone-50/70">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={p.primaryImageUrl}
+                            alt={p.name}
+                            className="w-11 h-11 rounded-lg object-cover border border-stone-200 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-semibold text-navy-950 truncate">{p.name}</p>
+                            <p className="text-xs text-slate-500 truncate">{p.applications.join(", ")}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3.5 font-mono text-xs text-slate-600">{p.productCode}</td>
+                      <td className="px-5 py-3.5 text-slate-700">{p.categoryName}</td>
+                      <td className="px-5 py-3.5 text-xs text-slate-600">{p.dimensions}</td>
+                      <td className="px-5 py-3.5 text-center">
+                        <button
+                          type="button"
+                          onClick={() => toggleProductFlag(p, "show360View")}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                            p.show360View ? "bg-gold-100 text-gold-600" : "bg-stone-100 text-slate-500"
+                          }`}
+                        >
+                          <Box className="w-3.5 h-3.5" />
+                          {p.show360View ? "ON" : "OFF"}
+                        </button>
+                      </td>
+                      <td className="px-5 py-3.5 text-center">
+                        <button
+                          type="button"
+                          onClick={() => toggleProductFlag(p, "isActive")}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                            p.isActive ? "bg-emerald-100 text-emerald-700" : "bg-stone-200 text-slate-600"
+                          }`}
+                        >
+                          {p.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                          {p.isActive ? "Active" : "Hidden"}
+                        </button>
+                      </td>
+                      <td className="px-5 py-3.5 text-right space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditProduct(p)}
+                          className="p-2 rounded-lg text-navy-900 hover:bg-stone-100"
+                          title="Edit tile"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => softDeleteProduct(p)}
+                          className="p-2 rounded-lg text-red-600 hover:bg-red-50"
+                          title="Soft delete tile"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
-          {totalPages > 1 && (
-            <div className="px-5 py-3 border-t border-stone-200 flex items-center justify-between text-xs bg-stone-50">
-              <button
-                type="button"
-                disabled={safePage <= 1}
-                onClick={() => setProdPage((p) => Math.max(1, p - 1))}
-                className="px-3 py-1.5 rounded-lg border border-stone-300 bg-white font-semibold disabled:opacity-40"
-              >
-                ← Previous
-              </button>
-              <span className="font-mono text-slate-600">
-                Page {safePage} of {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={safePage >= totalPages}
-                onClick={() => setProdPage((p) => Math.min(totalPages, p + 1))}
-                className="px-3 py-1.5 rounded-lg border border-stone-300 bg-white font-semibold disabled:opacity-40"
-              >
-                Next →
-              </button>
-            </div>
-          )}
+          <AdminPaginationBar
+            pageNumber={prodPaged.pageNumber}
+            pageSize={prodPageSize}
+            totalRecords={prodPaged.totalRecords}
+            totalPages={prodPaged.totalPages}
+            hasPreviousPage={prodPaged.hasPreviousPage}
+            hasNextPage={prodPaged.hasNextPage}
+            loading={prodLoading}
+            onPageChange={setProdPage}
+            onPageSizeChange={(size) => {
+              setProdPageSize(size);
+              setProdPage(1);
+            }}
+          />
         </div>
-        );
-      })()}
+      )}
 
-      {/* CATEGORIES TABLE */}
+      {/* CATEGORIES TABLE (SERVER-SIDE PAGINATED) */}
       {subTab === "categories" && (
         <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3 bg-stone-50/70">
+            <input
+              type="search"
+              value={catSearch}
+              onChange={(e) => {
+                setCatSearch(e.target.value);
+                setCatPage(1);
+              }}
+              placeholder="Search categories by name or slug..."
+              className="flex-1 min-w-[220px] px-3.5 py-2 text-sm bg-white border border-stone-300 rounded-lg"
+            />
+            <span className="text-xs font-mono text-slate-500">
+              {catLoading ? "Loading..." : `${catPaged.totalRecords} matching · Page ${catPaged.pageNumber}/${Math.max(1, catPaged.totalPages)}`}
+            </span>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead className="bg-stone-50 text-xs uppercase tracking-wider text-slate-500 border-b border-stone-200">
@@ -519,67 +632,96 @@ export function AdminCatalogManagerTab({
                   <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
-                {categories.map((c) => (
-                  <tr key={c.id} className="hover:bg-stone-50/70">
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={c.imageUrl}
-                          alt={c.name}
-                          className="w-11 h-11 rounded-lg object-cover border border-stone-200 shrink-0"
-                        />
-                        <div>
-                          <p className="font-semibold text-navy-950">{c.name}</p>
-                          <p className="text-xs text-slate-500 line-clamp-1 max-w-xs">{c.description}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5 font-mono text-xs text-slate-500">{c.slug}</td>
-                    <td className="px-5 py-3.5 text-center font-semibold text-navy-900">{c.productCount}</td>
-                    <td className="px-5 py-3.5 text-center text-slate-600">{c.displayOrder}</td>
-                    <td className="px-5 py-3.5 text-center">
-                      <span
-                        className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          c.isActive ? "bg-emerald-100 text-emerald-700" : "bg-stone-200 text-slate-600"
-                        }`}
-                      >
-                        {c.isActive ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-right space-x-2">
-                      <button
-                        type="button"
-                        onClick={() => openEditCategory(c)}
-                        className="p-2 rounded-lg text-navy-900 hover:bg-stone-100"
-                        title="Edit category"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => deleteCategory(c)}
-                        className="p-2 rounded-lg text-red-600 hover:bg-red-50"
-                        title="Delete category (blocked if products exist)"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+              <tbody className={`divide-y divide-stone-100 ${catLoading ? "opacity-60" : ""}`}>
+                {catPaged.items.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-10 text-center text-slate-500 text-sm">
+                      {catLoading ? "Loading categories..." : "No matching categories found."}
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  catPaged.items.map((c) => (
+                    <tr key={c.id} className="hover:bg-stone-50/70">
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={c.imageUrl}
+                            alt={c.name}
+                            className="w-11 h-11 rounded-lg object-cover border border-stone-200 shrink-0"
+                          />
+                          <div>
+                            <p className="font-semibold text-navy-950">{c.name}</p>
+                            <p className="text-xs text-slate-500 line-clamp-1 max-w-xs">{c.description}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3.5 font-mono text-xs text-slate-500">{c.slug}</td>
+                      <td className="px-5 py-3.5 text-center font-semibold text-navy-900">{c.productCount}</td>
+                      <td className="px-5 py-3.5 text-center text-slate-600">{c.displayOrder}</td>
+                      <td className="px-5 py-3.5 text-center">
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+                            c.isActive ? "bg-emerald-100 text-emerald-700" : "bg-stone-200 text-slate-600"
+                          }`}
+                        >
+                          {c.isActive ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-right space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditCategory(c)}
+                          className="p-2 rounded-lg text-navy-900 hover:bg-stone-100"
+                          title="Edit category"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteCategory(c)}
+                          className="p-2 rounded-lg text-red-600 hover:bg-red-50"
+                          title="Delete category (blocked if products exist)"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
+          <AdminPaginationBar
+            pageNumber={catPaged.pageNumber}
+            pageSize={catPageSize}
+            totalRecords={catPaged.totalRecords}
+            totalPages={catPaged.totalPages}
+            hasPreviousPage={catPaged.hasPreviousPage}
+            hasNextPage={catPaged.hasNextPage}
+            loading={catLoading}
+            onPageChange={setCatPage}
+            onPageSizeChange={(size) => {
+              setCatPageSize(size);
+              setCatPage(1);
+            }}
+          />
         </div>
       )}
 
       {/* CATEGORY MODAL */}
       {catFormOpen && (
-        <div className="fixed inset-0 z-50 bg-navy-950/70 flex items-center justify-center p-4">
-          <form onSubmit={saveCategory} className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
-            <h3 className="font-display text-2xl font-semibold text-navy-950">
-              {editingCat ? `Edit Category: ${editingCat.name}` : "Create Tile Category"}
-            </h3>
+        <AdminModal
+          title={editingCat ? `Edit Category: ${editingCat.name}` : "Create Tile Category"}
+          onClose={() => setCatFormOpen(false)}
+          onSubmit={saveCategory}
+          submitLabel="Save Category"
+          maxWidthClass="max-w-4xl"
+          error={error}
+          notice={notice}
+          submitting={saving}
+        >
+          {/* Row 1: 3 fields */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-semibold text-navy-900 mb-1">Category Name *</label>
               <input
@@ -590,15 +732,28 @@ export function AdminCatalogManagerTab({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900 mb-1">Description</label>
-              <textarea
-                rows={3}
-                value={catDesc}
-                onChange={(e) => setCatDesc(e.target.value)}
-                className="w-full px-3.5 py-2 text-sm border border-stone-300 rounded-lg"
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Slug (optional)</label>
+              <input
+                value={catSlug}
+                onChange={(e) => setCatSlug(e.target.value)}
+                placeholder="auto-generated"
+                className="w-full px-3.5 py-2 text-sm border border-stone-300 rounded-lg font-mono"
               />
             </div>
             <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Display Order</label>
+              <input
+                type="number"
+                value={catOrder}
+                onChange={(e) => setCatOrder(Number(e.target.value))}
+                className="w-full px-3.5 py-2 text-sm border border-stone-300 rounded-lg"
+              />
+            </div>
+          </div>
+
+          {/* Row 2: Image + Status flags */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-navy-900 mb-1">Image URL or Upload</label>
               <div className="flex gap-2">
                 <input
@@ -607,9 +762,9 @@ export function AdminCatalogManagerTab({
                   readOnly
                   className="flex-1 px-3.5 py-2 text-sm border border-stone-300 rounded-lg bg-stone-100 text-slate-600 cursor-not-allowed"
                 />
-                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-stone-100 border border-stone-300 text-xs font-semibold cursor-pointer hover:bg-stone-200">
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-stone-100 border border-stone-300 text-xs font-semibold cursor-pointer hover:bg-stone-200 shrink-0">
                   <Upload className="w-3.5 h-3.5" />
-                  {uploading ? "..." : "Upload"}
+                  {uploading ? "Uploading..." : "Upload"}
                   <input
                     type="file"
                     accept="image/*"
@@ -623,110 +778,97 @@ export function AdminCatalogManagerTab({
                 </label>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-3 items-center pt-1">
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Display Order</label>
-                <input
-                  type="number"
-                  value={catOrder}
-                  onChange={(e) => setCatOrder(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg"
-                />
-              </div>
-              <label className="flex items-center gap-2 text-sm font-medium mt-5">
+            <div className="flex items-center gap-5 pb-2">
+              <label className="flex items-center gap-2 text-sm font-medium">
                 <input type="checkbox" checked={catActive} onChange={(e) => setCatActive(e.target.checked)} />
                 Active
               </label>
-              <label className="flex items-center gap-2 text-sm font-medium mt-5">
+              <label className="flex items-center gap-2 text-sm font-medium">
                 <input type="checkbox" checked={catFeatured} onChange={(e) => setCatFeatured(e.target.checked)} />
                 Featured
               </label>
             </div>
-            <div className="flex justify-end gap-3 pt-3 border-t border-stone-100">
-              <button type="button" onClick={() => setCatFormOpen(false)} className="px-4 py-2 text-sm text-slate-600">
-                Cancel
-              </button>
-              <button type="submit" className="px-5 py-2 rounded-lg bg-navy-900 text-white text-xs font-bold uppercase tracking-wider">
-                Save Category
-              </button>
-            </div>
-          </form>
-        </div>
+          </div>
+
+          {/* Bottom: Description */}
+          <div className="pt-2 border-t border-stone-100">
+            <label className="block text-xs font-semibold text-navy-900 mb-1">Description</label>
+            <textarea
+              rows={3}
+              value={catDesc}
+              onChange={(e) => setCatDesc(e.target.value)}
+              className="w-full px-3.5 py-2 text-sm border border-stone-300 rounded-lg"
+            />
+          </div>
+        </AdminModal>
       )}
 
       {/* PRODUCT MODAL */}
       {prodFormOpen && (
-        <div className="fixed inset-0 z-50 bg-navy-950/70 flex items-center justify-center p-4">
-          <form onSubmit={saveProduct} className="bg-white rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <h3 className="font-display text-2xl font-semibold text-navy-950">
-              {editingProd ? `Edit Tile: ${editingProd.name}` : "Add New Showroom Tile"}
-            </h3>
-
-            {error && (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
-                {error}
-              </div>
-            )}
-            {notice && (
-              <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-                {notice}
-              </div>
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Tile Name *</label>
-                <input
-                  required
-                  value={pName}
-                  onChange={(e) => setPName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Product Code (SKU) *</label>
-                <input
-                  required
-                  value={pCode}
-                  onChange={(e) => setPCode(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg font-mono"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Category *</label>
-                <select
-                  value={pCatId}
-                  onChange={(e) => setPCatId(Number(e.target.value))}
-                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white"
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Default 360° Scene</label>
-                <select
-                  value={pScene360}
-                  onChange={(e) => setPScene360(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white"
-                >
-                  <option value="living-room">Living Room</option>
-                  <option value="kitchen">Kitchen &amp; Island</option>
-                  <option value="bathroom">Spa Bathroom</option>
-                  <option value="terrace">Outdoor Terrace</option>
-                  <option value="garden">Garden Courtyard</option>
-                  <option value="bedroom">Master Bedroom</option>
-                </select>
-              </div>
-            </div>
-
+        <AdminModal
+          title={editingProd ? `Edit Tile: ${editingProd.name}` : "Add New Showroom Tile"}
+          onClose={() => setProdFormOpen(false)}
+          onSubmit={saveProduct}
+          submitLabel="Save Tile Product"
+          maxWidthClass="max-w-5xl"
+          error={error}
+          notice={notice}
+          submitting={saving}
+        >
+          {/* Row 1: Tile Name | Product Code (SKU) | Category */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Tile Name *</label>
+              <input
+                required
+                value={pName}
+                onChange={(e) => setPName(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Product Code (SKU) *</label>
+              <input
+                required
+                value={pCode}
+                onChange={(e) => setPCode(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Category *</label>
+              <select
+                value={pCatId}
+                onChange={(e) => setPCatId(Number(e.target.value))}
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Row 2: Default 360° Scene | Primary Image URL & Upload */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Default 360° Scene</label>
+              <select
+                value={pScene360}
+                onChange={(e) => setPScene360(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white"
+              >
+                <option value="living-room">Living Room</option>
+                <option value="kitchen">Kitchen &amp; Island</option>
+                <option value="bathroom">Spa Bathroom</option>
+                <option value="terrace">Outdoor Terrace</option>
+                <option value="garden">Garden Courtyard</option>
+                <option value="bedroom">Master Bedroom</option>
+              </select>
+            </div>
+            <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-navy-900 mb-1">Primary Image URL or Upload</label>
               <div className="flex gap-2">
                 <input
@@ -735,7 +877,7 @@ export function AdminCatalogManagerTab({
                   readOnly
                   className="flex-1 px-3 py-2 text-sm border border-stone-300 rounded-lg bg-stone-100 text-slate-600 cursor-not-allowed"
                 />
-                <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-stone-100 border border-stone-300 text-xs font-semibold cursor-pointer hover:bg-stone-200">
+                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-stone-100 border border-stone-300 text-xs font-semibold cursor-pointer hover:bg-stone-200 shrink-0">
                   <Upload className="w-3.5 h-3.5" />
                   {uploading ? "Uploading..." : "Upload Image"}
                   <input
@@ -751,16 +893,78 @@ export function AdminCatalogManagerTab({
                 </label>
               </div>
             </div>
+          </div>
 
+          {/* Row 3: Dimensions | Thickness | Carton Coverage */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Dimensions</label>
+              <input value={pDims} onChange={(e) => setPDims(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Thickness</label>
+              <input value={pThick} onChange={(e) => setPThick(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Carton Coverage</label>
+              <input value={pCarton} onChange={(e) => setPCarton(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+            </div>
+          </div>
+
+          {/* Row 4: Colors | Finishes | Applications */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Colors (comma-separated)</label>
+              <input value={pColors} onChange={(e) => setPColors(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Finishes (comma-separated)</label>
+              <input value={pFinishes} onChange={(e) => setPFinishes(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Applications (Floor, Wall, Garden, Terrace)</label>
+              <input value={pApps} onChange={(e) => setPApps(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+            </div>
+          </div>
+
+          {/* Row 5: Features | Technical Specs | Visibility Checkboxes */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Features (comma-separated)</label>
+              <textarea rows={3} value={pFeatures} onChange={(e) => setPFeatures(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Technical Specs (Key: Value per line)</label>
+              <textarea rows={3} value={pSpecsText} onChange={(e) => setPSpecsText(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg font-mono text-xs" />
+            </div>
+            <div className="flex flex-col justify-center gap-2.5 p-3.5 rounded-xl bg-stone-50 border border-stone-200">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Visibility Options</span>
+              <label className="flex items-center gap-2 text-xs font-medium text-navy-900">
+                <input type="checkbox" checked={pShow360} onChange={(e) => setPShow360(e.target.checked)} />
+                Show 360° Room View
+              </label>
+              <label className="flex items-center gap-2 text-xs font-medium text-navy-900">
+                <input type="checkbox" checked={pActive} onChange={(e) => setPActive(e.target.checked)} />
+                Active on Website
+              </label>
+              <label className="flex items-center gap-2 text-xs font-medium text-navy-900">
+                <input type="checkbox" checked={pFeatured} onChange={(e) => setPFeatured(e.target.checked)} />
+                Featured on Home
+              </label>
+            </div>
+          </div>
+
+          {/* Bottom Row: Short Description | Full Description (2 fields in 1 row) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-stone-200">
             <div>
               <label className="block text-xs font-semibold text-navy-900 mb-1">Short Description</label>
-              <input
+              <textarea
+                rows={3}
                 value={pShortDesc}
                 onChange={(e) => setPShortDesc(e.target.value)}
                 className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg"
               />
             </div>
-
             <div>
               <label className="block text-xs font-semibold text-navy-900 mb-1">Full Description</label>
               <textarea
@@ -770,73 +974,8 @@ export function AdminCatalogManagerTab({
                 className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg"
               />
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Dimensions</label>
-                <input value={pDims} onChange={(e) => setPDims(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Thickness</label>
-                <input value={pThick} onChange={(e) => setPThick(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Carton Coverage</label>
-                <input value={pCarton} onChange={(e) => setPCarton(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Colors (comma-separated)</label>
-                <input value={pColors} onChange={(e) => setPColors(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Finishes (comma-separated)</label>
-                <input value={pFinishes} onChange={(e) => setPFinishes(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Applications (Floor, Wall, Garden, Terrace)</label>
-                <input value={pApps} onChange={(e) => setPApps(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Features (comma-separated)</label>
-                <textarea rows={3} value={pFeatures} onChange={(e) => setPFeatures(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Technical Specs (Key: Value per line)</label>
-                <textarea rows={3} value={pSpecsText} onChange={(e) => setPSpecsText(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg font-mono text-xs" />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-6 pt-2">
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <input type="checkbox" checked={pShow360} onChange={(e) => setPShow360(e.target.checked)} />
-                Show 360° Room View (default ON)
-              </label>
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <input type="checkbox" checked={pActive} onChange={(e) => setPActive(e.target.checked)} />
-                Active on Website
-              </label>
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <input type="checkbox" checked={pFeatured} onChange={(e) => setPFeatured(e.target.checked)} />
-                Featured on Home
-              </label>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-3 border-t border-stone-100">
-              <button type="button" onClick={() => setProdFormOpen(false)} className="px-4 py-2 text-sm text-slate-600">
-                Cancel
-              </button>
-              <button type="submit" className="px-5 py-2.5 rounded-lg bg-navy-900 text-white text-xs font-bold uppercase tracking-wider">
-                Save Tile Product
-              </button>
-            </div>
-          </form>
-        </div>
+          </div>
+        </AdminModal>
       )}
     </div>
   );

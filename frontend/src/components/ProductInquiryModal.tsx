@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { CheckCircle2, Send, X } from "lucide-react";
-import { apiFetch } from "@/lib/api";
+import { apiFetchData } from "@/lib/api";
 
 interface ProductInquiryModalProps {
   open: boolean;
@@ -44,7 +44,7 @@ export function ProductInquiryModal({
     setSubmitting(true);
     setError(null);
     try {
-      const res = await apiFetch<{ referenceNumber: string; message: string }>("/api/inquiries/product", {
+      const res = await apiFetchData<{ referenceNumber: string; message: string }>("/api/inquiries/products", {
         method: "POST",
         body: JSON.stringify({
           productId,

@@ -11,28 +11,14 @@ import {
   Mail,
   ShieldAlert,
 } from "lucide-react";
-import { apiFetch } from "@/lib/api";
-import type {
-  AchievementStat,
-  CatalogDocument,
-  Category,
-  DashboardStats,
-  HeroBanner,
-  PacardService,
-  Product,
-  SiteContentBlock,
-  SurfaceApplication,
-  TileFeature,
-} from "@/lib/types";
+import { apiFetchData } from "@/lib/api";
+import type { Category, DashboardStats, PagedResponse } from "@/lib/types";
 import { AdminLoginGate, type AdminSession } from "@/components/admin/AdminLoginGate";
 import { AdminDashboardTab } from "@/components/admin/AdminDashboardTab";
 import { AdminCatalogManagerTab } from "@/components/admin/AdminCatalogManagerTab";
-import {
-  AdminInquiriesTab,
-  type ContactRequestRecord,
-  type ProductInquiryRecord,
-} from "@/components/admin/AdminInquiriesTab";
+import { AdminInquiriesTab } from "@/components/admin/AdminInquiriesTab";
 import { AdminCmsTab } from "@/components/admin/AdminCmsTab";
+import { AdminPaginationBar } from "@/components/admin/AdminPaginationBar";
 
 type TabId = "dashboard" | "catalog-mgr" | "inquiries" | "cms" | "security";
 
@@ -56,6 +42,16 @@ interface OutboxRecord {
 
 const STORAGE_KEY = "divya_admin_session_v1";
 
+const EMPTY_PAGED = <T,>(pageSize: number): PagedResponse<T> => ({
+  items: [],
+  pageNumber: 1,
+  pageSize,
+  totalRecords: 0,
+  totalPages: 1,
+  hasPreviousPage: false,
+  hasNextPage: false,
+});
+
 export default function AdminPage() {
   const [session, setSession] = useState<AdminSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -63,18 +59,22 @@ export default function AdminPage() {
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [productInquiries, setProductInquiries] = useState<ProductInquiryRecord[]>([]);
-  const [contactRequests, setContactRequests] = useState<ContactRequestRecord[]>([]);
-  const [banners, setBanners] = useState<HeroBanner[]>([]);
-  const [achievements, setAchievements] = useState<AchievementStat[]>([]);
-  const [features, setFeatures] = useState<TileFeature[]>([]);
-  const [surfaces, setSurfaces] = useState<SurfaceApplication[]>([]);
-  const [catalogs, setCatalogs] = useState<CatalogDocument[]>([]);
-  const [services, setServices] = useState<PacardService[]>([]);
-  const [contentBlocks, setContentBlocks] = useState<SiteContentBlock[]>([]);
-  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
-  const [outbox, setOutbox] = useState<OutboxRecord[]>([]);
+
+  // Security Audit Log server-side pagination state
+  const [auditSearch, setAuditSearch] = useState("");
+  const [debouncedAuditSearch, setDebouncedAuditSearch] = useState("");
+  const [auditPage, setAuditPage] = useState(1);
+  const [auditPageSize, setAuditPageSize] = useState(10);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditPaged, setAuditPaged] = useState<PagedResponse<AuditLogRecord>>(() => EMPTY_PAGED(10));
+
+  // Email Outbox server-side pagination state
+  const [outboxSearch, setOutboxSearch] = useState("");
+  const [debouncedOutboxSearch, setDebouncedOutboxSearch] = useState("");
+  const [outboxPage, setOutboxPage] = useState(1);
+  const [outboxPageSize, setOutboxPageSize] = useState(10);
+  const [outboxLoading, setOutboxLoading] = useState(false);
+  const [outboxPaged, setOutboxPaged] = useState<PagedResponse<OutboxRecord>>(() => EMPTY_PAGED(10));
 
   useEffect(() => {
     try {
@@ -93,66 +93,96 @@ export default function AdminPage() {
     setHydrated(true);
   }, []);
 
-  const loadAll = useCallback(async () => {
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedAuditSearch(auditSearch), 250);
+    return () => clearTimeout(t);
+  }, [auditSearch]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedOutboxSearch(outboxSearch), 250);
+    return () => clearTimeout(t);
+  }, [outboxSearch]);
+
+  const loadSummary = useCallback(async () => {
     if (!session?.token) return;
     const headers = { Authorization: `Bearer ${session.token}` };
     try {
-      const [
-        dStats,
-        dCats,
-        dProds,
-        dPi,
-        dCr,
-        dBanners,
-        dAch,
-        dFeat,
-        dSurf,
-        dCatDocs,
-        dSvcs,
-        dBlocks,
-        dAudit,
-        dOutbox,
-      ] = await Promise.all([
-        apiFetch<DashboardStats>("/api/admin/dashboard", { headers }),
-        apiFetch<Category[]>("/api/admin/categories", { headers }),
-        apiFetch<Product[]>("/api/admin/products", { headers }),
-        apiFetch<ProductInquiryRecord[]>("/api/admin/inquiries/products", { headers }),
-        apiFetch<ContactRequestRecord[]>("/api/admin/inquiries/contacts", { headers }),
-        apiFetch<HeroBanner[]>("/api/admin/banners", { headers }),
-        apiFetch<AchievementStat[]>("/api/admin/achievements", { headers }),
-        apiFetch<TileFeature[]>("/api/admin/features", { headers }),
-        apiFetch<SurfaceApplication[]>("/api/admin/surfaces", { headers }),
-        apiFetch<CatalogDocument[]>("/api/admin/catalogs", { headers }),
-        apiFetch<PacardService[]>("/api/admin/services", { headers }),
-        apiFetch<SiteContentBlock[]>("/api/admin/content", { headers }),
-        apiFetch<AuditLogRecord[]>("/api/admin/audit-logs", { headers }),
-        apiFetch<OutboxRecord[]>("/api/admin/email-outbox", { headers }),
+      const [dStats, dCatsPage] = await Promise.all([
+        apiFetchData<DashboardStats>("/api/admin/dashboard", { headers }),
+        apiFetchData<PagedResponse<Category>>(
+          "/api/categories?pageNumber=1&pageSize=100&sortBy=DisplayOrder&sortDirection=ASC",
+          { headers }
+        ),
       ]);
       setStats(dStats);
-      setCategories(dCats);
-      setProducts(dProds);
-      setProductInquiries(dPi);
-      setContactRequests(dCr);
-      setBanners(dBanners);
-      setAchievements(dAch);
-      setFeatures(dFeat);
-      setSurfaces(dSurf);
-      setCatalogs(dCatDocs);
-      setServices(dSvcs);
-      setContentBlocks(dBlocks);
-      setAuditLogs(dAudit);
-      setOutbox(dOutbox);
+      setCategories(dCatsPage.items);
     } catch {
       sessionStorage.removeItem(STORAGE_KEY);
       setSession(null);
     }
   }, [session?.token]);
 
+  const loadAuditLogs = useCallback(async () => {
+    if (!session?.token) return;
+    setAuditLoading(true);
+    try {
+      const params = new URLSearchParams({
+        pageNumber: String(auditPage),
+        pageSize: String(auditPageSize),
+        sortBy: "CreatedAtUtc",
+        sortDirection: "DESC",
+      });
+      if (debouncedAuditSearch.trim()) params.set("search", debouncedAuditSearch.trim());
+
+      const data = await apiFetchData<PagedResponse<AuditLogRecord>>(
+        `/api/admin/audit-logs?${params}`,
+        { headers: { Authorization: `Bearer ${session.token}` } }
+      );
+      setAuditPaged(data);
+    } finally {
+      setAuditLoading(false);
+    }
+  }, [session?.token, auditPage, auditPageSize, debouncedAuditSearch]);
+
+  const loadOutbox = useCallback(async () => {
+    if (!session?.token) return;
+    setOutboxLoading(true);
+    try {
+      const params = new URLSearchParams({
+        pageNumber: String(outboxPage),
+        pageSize: String(outboxPageSize),
+        sortBy: "CreatedAtUtc",
+        sortDirection: "DESC",
+      });
+      if (debouncedOutboxSearch.trim()) params.set("search", debouncedOutboxSearch.trim());
+
+      const data = await apiFetchData<PagedResponse<OutboxRecord>>(
+        `/api/admin/email-outbox?${params}`,
+        { headers: { Authorization: `Bearer ${session.token}` } }
+      );
+      setOutboxPaged(data);
+    } finally {
+      setOutboxLoading(false);
+    }
+  }, [session?.token, outboxPage, outboxPageSize, debouncedOutboxSearch]);
+
   useEffect(() => {
     if (session?.token) {
-      loadAll();
+      loadSummary();
     }
-  }, [session?.token, loadAll]);
+  }, [session?.token, loadSummary]);
+
+  useEffect(() => {
+    if (session?.token && tab === "security") {
+      loadAuditLogs();
+    }
+  }, [session?.token, tab, loadAuditLogs]);
+
+  useEffect(() => {
+    if (session?.token && tab === "security") {
+      loadOutbox();
+    }
+  }, [session?.token, tab, loadOutbox]);
 
   const handleAuthenticated = (nextSession: AdminSession) => {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
@@ -242,67 +272,116 @@ export default function AdminPage() {
           <AdminCatalogManagerTab
             token={session.token}
             categories={categories}
-            products={products}
-            onRefresh={loadAll}
+            totalProductsCount={stats?.totalProducts ?? 0}
+            onRefresh={loadSummary}
           />
         )}
         {tab === "inquiries" && (
-          <AdminInquiriesTab
-            token={session.token}
-            productInquiries={productInquiries}
-            contactRequests={contactRequests}
-            onRefresh={loadAll}
-          />
+          <AdminInquiriesTab token={session.token} onRefresh={loadSummary} />
         )}
         {tab === "cms" && (
-          <AdminCmsTab
-            token={session.token}
-            banners={banners}
-            achievements={achievements}
-            features={features}
-            surfaces={surfaces}
-            catalogs={catalogs}
-            services={services}
-            contentBlocks={contentBlocks}
-            onRefresh={loadAll}
-          />
+          <AdminCmsTab token={session.token} onRefresh={loadSummary} />
         )}
         {tab === "security" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
-              <div className="px-5 py-4 border-b border-stone-200 font-display text-2xl font-semibold text-navy-950">
-                2FA &amp; Auth Audit Log
+            <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs flex flex-col">
+              <div className="px-5 py-4 border-b border-stone-200 space-y-3 bg-stone-50/70">
+                <h3 className="font-display text-2xl font-semibold text-navy-950">
+                  2FA &amp; Auth Audit Log
+                </h3>
+                <input
+                  type="search"
+                  value={auditSearch}
+                  onChange={(e) => {
+                    setAuditSearch(e.target.value);
+                    setAuditPage(1);
+                  }}
+                  placeholder="Search email, event, IP..."
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-stone-300 rounded-lg"
+                />
               </div>
-              <div className="divide-y divide-stone-100 max-h-[520px] overflow-y-auto">
-                {auditLogs.map((l) => (
-                  <div key={l.id} className="p-4 text-xs space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-navy-900">{l.eventType}</span>
-                      <span className="text-slate-400">{new Date(l.createdAtUtc).toLocaleString()}</span>
+              <div className={`divide-y divide-stone-100 max-h-[520px] overflow-y-auto flex-1 ${auditLoading ? "opacity-60" : ""}`}>
+                {auditPaged.items.length === 0 ? (
+                  <p className="p-6 text-center text-xs text-slate-500">
+                    {auditLoading ? "Loading audit logs..." : "No matching audit logs."}
+                  </p>
+                ) : (
+                  auditPaged.items.map((l) => (
+                    <div key={l.id} className="p-4 text-xs space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-navy-900">{l.eventType}</span>
+                        <span className="text-slate-400">{new Date(l.createdAtUtc).toLocaleString()}</span>
+                      </div>
+                      <p className="text-slate-600">{l.details}</p>
+                      <p className="font-mono text-[11px] text-slate-400">{l.email} · IP {l.ipAddress}</p>
                     </div>
-                    <p className="text-slate-600">{l.details}</p>
-                    <p className="font-mono text-[11px] text-slate-400">{l.email} · IP {l.ipAddress}</p>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
+              <AdminPaginationBar
+                pageNumber={auditPaged.pageNumber}
+                pageSize={auditPageSize}
+                totalRecords={auditPaged.totalRecords}
+                totalPages={auditPaged.totalPages}
+                hasPreviousPage={auditPaged.hasPreviousPage}
+                hasNextPage={auditPaged.hasNextPage}
+                loading={auditLoading}
+                onPageChange={setAuditPage}
+                onPageSizeChange={(size) => {
+                  setAuditPageSize(size);
+                  setAuditPage(1);
+                }}
+              />
             </div>
 
-            <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs">
-              <div className="px-5 py-4 border-b border-stone-200 font-display text-2xl font-semibold text-navy-950">
-                Background Email Outbox
+            <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs flex flex-col">
+              <div className="px-5 py-4 border-b border-stone-200 space-y-3 bg-stone-50/70">
+                <h3 className="font-display text-2xl font-semibold text-navy-950">
+                  Background Email Outbox
+                </h3>
+                <input
+                  type="search"
+                  value={outboxSearch}
+                  onChange={(e) => {
+                    setOutboxSearch(e.target.value);
+                    setOutboxPage(1);
+                  }}
+                  placeholder="Search recipient, subject, status..."
+                  className="w-full px-3 py-1.5 text-xs bg-white border border-stone-300 rounded-lg"
+                />
               </div>
-              <div className="divide-y divide-stone-100 max-h-[520px] overflow-y-auto">
-                {outbox.map((e) => (
-                  <div key={e.id} className="p-4 text-xs space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="px-2 py-0.5 rounded bg-stone-100 font-semibold text-navy-900">{e.jobType}</span>
-                      <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">{e.status}</span>
+              <div className={`divide-y divide-stone-100 max-h-[520px] overflow-y-auto flex-1 ${outboxLoading ? "opacity-60" : ""}`}>
+                {outboxPaged.items.length === 0 ? (
+                  <p className="p-6 text-center text-xs text-slate-500">
+                    {outboxLoading ? "Loading outbox..." : "No matching email records."}
+                  </p>
+                ) : (
+                  outboxPaged.items.map((e) => (
+                    <div key={e.id} className="p-4 text-xs space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="px-2 py-0.5 rounded bg-stone-100 font-semibold text-navy-900">{e.jobType}</span>
+                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">{e.status}</span>
+                      </div>
+                      <p className="font-semibold text-navy-950">{e.subject}</p>
+                      <p className="text-slate-500">To: {e.recipientEmail} · {new Date(e.createdAtUtc).toLocaleString()}</p>
                     </div>
-                    <p className="font-semibold text-navy-950">{e.subject}</p>
-                    <p className="text-slate-500">To: {e.recipientEmail} · {new Date(e.createdAtUtc).toLocaleString()}</p>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
+              <AdminPaginationBar
+                pageNumber={outboxPaged.pageNumber}
+                pageSize={outboxPageSize}
+                totalRecords={outboxPaged.totalRecords}
+                totalPages={outboxPaged.totalPages}
+                hasPreviousPage={outboxPaged.hasPreviousPage}
+                hasNextPage={outboxPaged.hasNextPage}
+                loading={outboxLoading}
+                onPageChange={setOutboxPage}
+                onPageSizeChange={(size) => {
+                  setOutboxPageSize(size);
+                  setOutboxPage(1);
+                }}
+              />
             </div>
           </div>
         )}

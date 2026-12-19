@@ -55,29 +55,6 @@ public class CategoryService : ICategoryService
         }, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);
     }
 
-    public async Task<List<CategoryResponse>> GetAllAsync(bool activeOnly = false, CancellationToken ct = default)
-    {
-        var version = await _cache.GetVersionAsync(CacheKeys.CategoriesListVersion, ct);
-        var cacheKey = activeOnly
-            ? $"{CacheKeys.CategoriesActive}:v{version}"
-            : $"{CacheKeys.CategoriesAll}:v{version}";
-
-        return await _cache.GetOrSetAsync(cacheKey, async () =>
-        {
-            var categories = await _categoryRepository.GetAllAsync(activeOnly, featuredOnly: false, ct);
-            var counts = activeOnly
-                ? await _productRepository.GetActiveCountsByCategoryAsync(ct)
-                : await _productRepository.GetAllCountsByCategoryAsync(ct);
-
-            return categories.Select(c =>
-            {
-                var dto = _mapper.Map<CategoryResponse>(c);
-                dto.ProductCount = counts.GetValueOrDefault(c.Id, 0);
-                return dto;
-            }).ToList();
-        }, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);
-    }
-
     public async Task<CategoryResponse> GetByIdAsync(int id, CancellationToken ct = default)
     {
         var category = await _categoryRepository.GetByIdAsync(id, ct)

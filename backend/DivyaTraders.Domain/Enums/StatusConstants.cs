@@ -18,9 +18,3 @@ public static class ContactStatuses
 
     public static readonly string[] Allowed = [New, InProgress, Resolved, Completed];
 }
-
-public enum SortOrder
-{
-    Asc,
-    Desc
-}

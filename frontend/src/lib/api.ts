@@ -1,8 +1,10 @@
 import type {
+  ApiResponse,
   CatalogDocument,
   Category,
   HomeShowroomPayload,
   PacardService,
+  PagedResponse,
   Product,
   SearchResultItem,
   SiteContentBlock,
@@ -39,25 +41,58 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   return res.json() as Promise<T>;
 }
 
+export async function apiFetchData<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await apiFetch<ApiResponse<T>>(path, init);
+  return res.data;
+}
+
 export async function fetchHomeShowroom(): Promise<HomeShowroomPayload> {
-  return apiFetch<HomeShowroomPayload>("/api/showroom/home");
+  return apiFetchData<HomeShowroomPayload>("/api/showroom/home");
 }
 
 export async function fetchCategories(): Promise<Category[]> {
-  return apiFetch<Category[]>("/api/categories");
+  const page = await apiFetchData<PagedResponse<Category>>(
+    "/api/categories?pageNumber=1&pageSize=100&isActive=true&sortBy=DisplayOrder&sortDirection=ASC"
+  );
+  return page.items;
 }
 
 export async function fetchCategoryDetail(slug: string): Promise<{ category: Category; products: Product[] }> {
-  return apiFetch<{ category: Category; products: Product[] }>(`/api/categories/${encodeURIComponent(slug)}`);
+  return apiFetchData<{ category: Category; products: Product[] }>(
+    `/api/categories/slug/${encodeURIComponent(slug)}`
+  );
 }
 
-export async function fetchProducts(params?: { categorySlug?: string; surface?: string; q?: string }): Promise<Product[]> {
-  const qs = new URLSearchParams();
-  if (params?.categorySlug) qs.set("categorySlug", params.categorySlug);
-  if (params?.surface) qs.set("surface", params.surface);
-  if (params?.q) qs.set("q", params.q);
-  const query = qs.toString();
-  return apiFetch<Product[]>(`/api/products${query ? `?${query}` : ""}`);
+export async function fetchProducts(params?: {
+  categorySlug?: string;
+  surface?: string;
+  featured?: boolean;
+  q?: string;
+}): Promise<Product[]> {
+  const buildQs = (pageNumber: number) => {
+    const qs = new URLSearchParams({
+      pageNumber: String(pageNumber),
+      pageSize: "100",
+      isActive: "true",
+      sortBy: "Id",
+      sortDirection: "ASC",
+    });
+    if (params?.categorySlug) qs.set("categorySlug", params.categorySlug);
+    if (params?.surface) qs.set("surface", params.surface);
+    if (params?.featured !== undefined) qs.set("isFeatured", String(params.featured));
+    if (params?.q) qs.set("search", params.q);
+    return qs.toString();
+  };
+
+  const first = await apiFetchData<PagedResponse<Product>>(`/api/products?${buildQs(1)}`);
+  if (first.totalPages <= 1) return first.items;
+
+  const rest = await Promise.all(
+    Array.from({ length: first.totalPages - 1 }, (_, i) =>
+      apiFetchData<PagedResponse<Product>>(`/api/products?${buildQs(i + 2)}`)
+    )
+  );
+  return [...first.items, ...rest.flatMap((p) => p.items)];
 }
 
 export async function fetchProductDetail(slug: string): Promise<{
@@ -65,11 +100,14 @@ export async function fetchProductDetail(slug: string): Promise<{
   categoryTiles: Product[];
   visualizerTiles: Product[];
 }> {
-  return apiFetch(`/api/products/${encodeURIComponent(slug)}`);
+  return apiFetchData(`/api/products/slug/${encodeURIComponent(slug)}`);
 }
 
 export async function fetchSurfaces(): Promise<SurfaceApplication[]> {
-  return apiFetch<SurfaceApplication[]>("/api/surfaces");
+  const page = await apiFetchData<PagedResponse<SurfaceApplication>>(
+    "/api/showroom/surfaces?pageNumber=1&pageSize=100&sortDirection=ASC"
+  );
+  return page.items.filter((s) => s.isActive);
 }
 
 export async function fetchSurfaceDetail(slug: string): Promise<{
@@ -77,25 +115,34 @@ export async function fetchSurfaceDetail(slug: string): Promise<{
   products: Product[];
   relatedCategories: Category[];
 }> {
-  return apiFetch(`/api/surfaces/${encodeURIComponent(slug)}`);
+  return apiFetchData(`/api/showroom/surfaces/${encodeURIComponent(slug)}`);
 }
 
 export async function fetchPacardServices(): Promise<PacardService[]> {
-  return apiFetch<PacardService[]>("/api/services");
+  const page = await apiFetchData<PagedResponse<PacardService>>(
+    "/api/services?pageNumber=1&pageSize=100&isActive=true&sortBy=DisplayOrder&sortDirection=ASC"
+  );
+  return page.items;
 }
 
 export async function fetchFeatures(): Promise<TileFeature[]> {
-  return apiFetch<TileFeature[]>("/api/features");
+  const page = await apiFetchData<PagedResponse<TileFeature>>(
+    "/api/showroom/features?pageNumber=1&pageSize=100&sortDirection=ASC"
+  );
+  return page.items.filter((f) => f.isActive);
 }
 
 export async function fetchCatalogs(): Promise<CatalogDocument[]> {
-  return apiFetch<CatalogDocument[]>("/api/catalogs");
+  const page = await apiFetchData<PagedResponse<CatalogDocument>>(
+    "/api/catalogs?pageNumber=1&pageSize=100&isActive=true&sortBy=DisplayOrder&sortDirection=ASC"
+  );
+  return page.items;
 }
 
 export async function fetchContentBlock(key: string): Promise<SiteContentBlock> {
-  return apiFetch<SiteContentBlock>(`/api/content/${encodeURIComponent(key)}`);
+  return apiFetchData<SiteContentBlock>(`/api/showroom/content/${encodeURIComponent(key)}`);
 }
 
 export async function searchShowroom(query: string): Promise<{ query: string; total: number; results: SearchResultItem[] }> {
-  return apiFetch(`/api/search?q=${encodeURIComponent(query)}`);
+  return apiFetchData(`/api/showroom/search?q=${encodeURIComponent(query)}`);
 }

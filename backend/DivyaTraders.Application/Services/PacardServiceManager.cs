@@ -37,18 +37,6 @@ public class PacardServiceManager : IPacardServiceManager
         }, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);
     }
 
-    public async Task<List<PacardServiceResponse>> GetAllAsync(bool activeOnly = false, CancellationToken ct = default)
-    {
-        var version = await _cache.GetVersionAsync(CacheKeys.ServicesListVersion, ct);
-        var cacheKey = $"{CacheKeys.ServicesPrefix}:v{version}:all:a{activeOnly}";
-
-        return await _cache.GetOrSetAsync(cacheKey, async () =>
-        {
-            var items = await _repository.GetAllAsync(activeOnly, ct);
-            return _mapper.Map<List<PacardServiceResponse>>(items);
-        }, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);
-    }
-
     public async Task<PacardServiceResponse> GetByIdAsync(int id, CancellationToken ct = default)
     {
         var entity = await _repository.GetByIdAsync(id, ct)

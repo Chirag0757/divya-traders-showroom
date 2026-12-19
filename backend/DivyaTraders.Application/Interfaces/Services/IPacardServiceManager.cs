@@ -7,7 +7,6 @@ namespace DivyaTraders.Application.Interfaces.Services;
 public interface IPacardServiceManager
 {
     Task<PagedResponse<PacardServiceResponse>> GetPagedAsync(GetPacardServicesRequest request, CancellationToken ct = default);
-    Task<List<PacardServiceResponse>> GetAllAsync(bool activeOnly = false, CancellationToken ct = default);
     Task<PacardServiceResponse> GetByIdAsync(int id, CancellationToken ct = default);
     Task<PacardServiceResponse> GetBySlugAsync(string slug, CancellationToken ct = default);
     Task<PacardServiceResponse> CreateAsync(CreatePacardServiceRequest request, CancellationToken ct = default);
