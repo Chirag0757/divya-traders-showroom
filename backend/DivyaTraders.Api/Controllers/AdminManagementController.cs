@@ -80,7 +80,7 @@ public class AdminManagementController : ControllerBase
         var targetDir = Path.Combine(webRoot, "uploads", safeFolder);
         Directory.CreateDirectory(targetDir);
 
-        var fileName = $"{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid():N[..8]}{ext.ToLowerInvariant()}";
+        var fileName = $"{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..8]}{ext.ToLowerInvariant()}";
         var fullPath = Path.Combine(targetDir, fileName);
 
         await using (var stream = System.IO.File.Create(fullPath))

@@ -603,8 +603,9 @@ export function AdminCatalogManagerTab({
               <div className="flex gap-2">
                 <input
                   value={catImg}
-                  onChange={(e) => setCatImg(e.target.value)}
-                  className="flex-1 px-3.5 py-2 text-sm border border-stone-300 rounded-lg"
+                  disabled
+                  readOnly
+                  className="flex-1 px-3.5 py-2 text-sm border border-stone-300 rounded-lg bg-stone-100 text-slate-600 cursor-not-allowed"
                 />
                 <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-stone-100 border border-stone-300 text-xs font-semibold cursor-pointer hover:bg-stone-200">
                   <Upload className="w-3.5 h-3.5" />
@@ -616,6 +617,7 @@ export function AdminCatalogManagerTab({
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       if (f) uploadFile(f, "categories", setCatImg);
+                      e.target.value = "";
                     }}
                   />
                 </label>
@@ -659,6 +661,17 @@ export function AdminCatalogManagerTab({
             <h3 className="font-display text-2xl font-semibold text-navy-950">
               {editingProd ? `Edit Tile: ${editingProd.name}` : "Add New Showroom Tile"}
             </h3>
+
+            {error && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+                {error}
+              </div>
+            )}
+            {notice && (
+              <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+                {notice}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
@@ -718,8 +731,9 @@ export function AdminCatalogManagerTab({
               <div className="flex gap-2">
                 <input
                   value={pImg}
-                  onChange={(e) => setPImg(e.target.value)}
-                  className="flex-1 px-3 py-2 text-sm border border-stone-300 rounded-lg"
+                  disabled
+                  readOnly
+                  className="flex-1 px-3 py-2 text-sm border border-stone-300 rounded-lg bg-stone-100 text-slate-600 cursor-not-allowed"
                 />
                 <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-stone-100 border border-stone-300 text-xs font-semibold cursor-pointer hover:bg-stone-200">
                   <Upload className="w-3.5 h-3.5" />
@@ -731,6 +745,7 @@ export function AdminCatalogManagerTab({
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       if (f) uploadFile(f, "products", setPImg);
+                      e.target.value = "";
                     }}
                   />
                 </label>
