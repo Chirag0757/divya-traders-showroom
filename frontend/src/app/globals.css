@@ -41,3 +41,234 @@ body {
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(14px);
 }
+
+/* 3D Notebook Page-Turn Flipbook Animations */
+.flipbook-perspective {
+  perspective: 2400px;
+}
+
+.flipbook-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.flipbook-backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+@keyframes flipLeafNext {
+  0% {
+    transform: rotateY(0deg);
+  }
+  100% {
+    transform: rotateY(-180deg);
+  }
+}
+
+@keyframes flipLeafPrev {
+  0% {
+    transform: rotateY(0deg);
+  }
+  100% {
+    transform: rotateY(180deg);
+  }
+}
+
+.animate-flip-next {
+  transform-origin: left center;
+  animation: flipLeafNext 0.65s cubic-bezier(0.645, 0.045, 0.355, 1) forwards;
+}
+
+.animate-flip-prev {
+  transform-origin: right center;
+  animation: flipLeafPrev 0.65s cubic-bezier(0.645, 0.045, 0.355, 1) forwards;
+}
+
+/* Centered Architectural 4-Tile + Dual-Ring Loader */
+@keyframes dtSpinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dtSpinReverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes dtTilePulse {
+  0%, 100% {
+    transform: rotate(45deg) scale(0.92);
+    opacity: 0.85;
+  }
+  50% {
+    transform: rotate(45deg) scale(1.1);
+    opacity: 1;
+  }
+}
+
+.dt-loader-ring-outer {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2.5px solid rgba(197, 155, 56, 0.18);
+  border-top-color: #c59b38;
+  border-right-color: #d7b45c;
+  animation: dtSpinSlow 1.05s cubic-bezier(0.55, 0.2, 0.45, 0.8) infinite;
+}
+
+.dt-loader-ring-inner {
+  position: absolute;
+  inset: 7px;
+  border-radius: 9999px;
+  border: 2px solid rgba(14, 45, 82, 0.16);
+  border-bottom-color: #0e2d52;
+  border-left-color: #081a33;
+  animation: dtSpinReverse 1.35s linear infinite;
+}
+
+.dt-loader-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 9px);
+  gap: 3px;
+  animation: dtTilePulse 1.3s ease-in-out infinite;
+}
+
+.dt-loader-tiles > span {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+/* Attractive Fluid Architectural Action Button Animations */
+.btn-showroom {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms ease,
+    color 280ms ease;
+}
+
+.btn-showroom > * {
+  position: relative;
+  z-index: 2;
+}
+
+.btn-showroom:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.015);
+}
+
+.btn-showroom:active:not(:disabled) {
+  transform: translateY(0) scale(0.975);
+}
+
+/* Gold Primary Buttons: expanding inner architectural frame + warm aura */
+.btn-showroom-gold::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  opacity: 0;
+  transform: scale(0.92);
+  transition:
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.btn-showroom-gold:hover:not(:disabled) {
+  box-shadow: 0 14px 28px -8px rgba(197, 155, 56, 0.55), 0 0 0 1px rgba(215, 180, 92, 0.6);
+}
+
+.btn-showroom-gold:hover:not(:disabled)::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Navy Primary Buttons: satin bottom gold bar expanding smoothly from center */
+.btn-showroom-navy::before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 0;
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, #d7b45c, #f8f1de, #d7b45c, transparent);
+  transform: scaleX(0.25);
+  opacity: 0;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 280ms ease;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.btn-showroom-navy:hover:not(:disabled) {
+  box-shadow: 0 14px 30px -8px rgba(8, 26, 51, 0.52), 0 0 0 1px rgba(215, 180, 92, 0.45);
+}
+
+.btn-showroom-navy:hover:not(:disabled)::before {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Outline / Secondary Buttons: silky left-to-right liquid fill curtain */
+.btn-showroom-outline::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #081a33 0%, #0e2d52 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+  pointer-events-none: none;
+}
+
+.btn-showroom-outline:hover:not(:disabled) {
+  color: #ffffff;
+  border-color: #0e2d52;
+  box-shadow: 0 10px 22px -8px rgba(14, 45, 82, 0.35);
+}
+
+.btn-showroom-outline:hover:not(:disabled)::before {
+  transform: scaleX(1);
+}
+
+/* 360° Spatial Button: ambient gold-navy radiance */
+.btn-showroom-360 {
+  background: linear-gradient(135deg, #081a33 0%, #163e6e 100%);
+  border: 1px solid rgba(215, 180, 92, 0.55);
+}
+
+.btn-showroom-360::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #c59b38 0%, #d7b45c 100%);
+  opacity: 0;
+  transform: scale(0.95);
+  transition:
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.btn-showroom-360:hover:not(:disabled) {
+  color: #081a33 !important;
+  border-color: #d7b45c;
+  box-shadow: 0 14px 28px -8px rgba(197, 155, 56, 0.5);
+}
+
+.btn-showroom-360:hover:not(:disabled)::before {
+  opacity: 1;
+  transform: scale(1);
+}

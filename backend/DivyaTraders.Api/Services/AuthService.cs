@@ -15,6 +15,7 @@ public record AuthStepResult(bool Success, int StatusCode, string Message, objec
 public interface IAuthService
 {
     Task<AuthStepResult> InitiatePasswordLoginAsync(AdminLoginRequest request, string ipAddress);
+    Task<AuthStepResult> DirectPasswordLoginAsync(AdminDirectLoginRequest request, string ipAddress);
     Task<AuthStepResult> VerifyOtpAsync(AdminVerifyOtpRequest request, string ipAddress);
     Task<AuthStepResult> ResendOtpAsync(AdminResendOtpRequest request, string ipAddress);
 }
@@ -104,6 +105,55 @@ public class AuthService : IAuthService
         );
 
         return new AuthStepResult(true, StatusCodes.Status200OK, response.Message, response);
+    }
+
+    public async Task<AuthStepResult> DirectPasswordLoginAsync(AdminDirectLoginRequest request, string ipAddress)
+    {
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var user = await _db.AdminUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
+
+        if (user == null || !user.IsActive)
+        {
+            await RecordAuditAsync(normalizedEmail, "DirectLoginFailed", ipAddress, "Unknown or inactive admin ID.");
+            await _db.SaveChangesAsync();
+            return new AuthStepResult(false, StatusCodes.Status401Unauthorized, "Invalid admin ID or password.");
+        }
+
+        if (user.LockoutUntilUtc.HasValue && user.LockoutUntilUtc.Value > DateTime.UtcNow)
+        {
+            var remaining = Math.Ceiling((user.LockoutUntilUtc.Value - DateTime.UtcNow).TotalMinutes);
+            await RecordAuditAsync(normalizedEmail, "AccountLocked", ipAddress, "Direct login attempt during active lockout.");
+            await _db.SaveChangesAsync();
+            return new AuthStepResult(false, StatusCodes.Status423Locked,
+                $"Account is temporarily locked due to repeated failed attempts. Try again in {remaining} minute(s).");
+        }
+
+        if (!SecurityHashing.VerifyPassword(request.Password, user.PasswordHash, user.PasswordSalt))
+        {
+            user.FailedLoginAttempts++;
+            if (user.FailedLoginAttempts >= MaxFailedAttempts)
+            {
+                user.LockoutUntilUtc = DateTime.UtcNow.Add(LockoutDuration);
+                await RecordAuditAsync(normalizedEmail, "AccountLocked", ipAddress, $"Locked after {user.FailedLoginAttempts} failed direct login attempts.");
+            }
+            else
+            {
+                await RecordAuditAsync(normalizedEmail, "DirectLoginFailed", ipAddress, $"Attempt {user.FailedLoginAttempts} of {MaxFailedAttempts}.");
+            }
+            await _db.SaveChangesAsync();
+            return new AuthStepResult(false, StatusCodes.Status401Unauthorized, "Invalid admin ID or password.");
+        }
+
+        user.FailedLoginAttempts = 0;
+        user.LockoutUntilUtc = null;
+        user.LastLoginUtc = DateTime.UtcNow;
+
+        await RecordAuditAsync(user.Email, "DirectLoginVerified", ipAddress, "Admin ID & password verified; JWT issued.");
+        await _db.SaveChangesAsync();
+
+        var (token, expiresAtUtc) = GenerateJwtToken(user);
+        return new AuthStepResult(true, StatusCodes.Status200OK, "Authentication successful.",
+            new AdminAuthSuccessResponse(token, expiresAtUtc, user.Email, user.FullName, user.Role));
     }
 
     public async Task<AuthStepResult> VerifyOtpAsync(AdminVerifyOtpRequest request, string ipAddress)

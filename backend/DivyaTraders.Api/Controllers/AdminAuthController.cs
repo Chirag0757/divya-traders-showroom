@@ -26,6 +26,15 @@ public class AdminAuthController : ControllerBase
         return StatusCode(result.StatusCode, result.Payload ?? new { message = result.Message });
     }
 
+    [HttpPost("direct-login")]
+    public async Task<IActionResult> DirectLogin([FromBody] AdminDirectLoginRequest request)
+    {
+        if (!ModelState.IsValid) return ValidationProblem(ModelState);
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var result = await _authService.DirectPasswordLoginAsync(request, ip);
+        return StatusCode(result.StatusCode, result.Payload ?? new { message = result.Message });
+    }
+
     [HttpPost("verify-otp")]
     public async Task<IActionResult> VerifyOtp([FromBody] AdminVerifyOtpRequest request)
     {

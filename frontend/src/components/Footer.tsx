@@ -47,11 +47,11 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
-                href="/resources/catalog"
+                href="/catalog"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gold-500 text-navy-950 font-semibold text-xs uppercase tracking-wider hover:bg-gold-400 transition-colors"
               >
                 <FileDown className="w-4 h-4" />
-                Download Catalog
+                View Tile Catalog
               </Link>
               <Link
                 href="/contact"
@@ -128,7 +128,7 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
             <ul className="space-y-2.5 text-sm mb-5">
               <li><Link href="/resources/warranty" className="hover:text-white transition-colors">Warranty Policy</Link></li>
               <li><Link href="/resources/installation-guide" className="hover:text-white transition-colors">Installation Guide</Link></li>
-              <li><Link href="/resources/catalog" className="hover:text-white transition-colors">Product Catalogs</Link></li>
+              <li><Link href="/catalog" className="hover:text-white transition-colors">Interactive Catalog</Link></li>
             </ul>
             <div className="space-y-2 text-xs text-stone-400">
               <p className="flex items-start gap-2">
@@ -149,10 +149,9 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
 
         <div className="mt-12 pt-8 border-t border-navy-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-400">
           <p>&copy; {new Date().getFullYear()} Divya Traders. All architectural designs &amp; specifications reserved.</p>
-          <Link href="/admin" className="inline-flex items-center gap-1.5 text-stone-400 hover:text-gold-400 transition-colors">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Showroom CMS &amp; Admin Portal
-          </Link>
+          <p className="text-stone-400">
+            Architectural Porcelain &amp; Digital Tile Showroom
+          </p>
         </div>
       </div>
     </footer>

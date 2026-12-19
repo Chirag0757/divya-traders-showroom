@@ -19,6 +19,9 @@ export function AdminCatalogManagerTab({
   onRefresh,
 }: AdminCatalogManagerTabProps) {
   const [subTab, setSubTab] = useState<"products" | "categories">("products");
+  const [prodSearch, setProdSearch] = useState("");
+  const [prodCatFilter, setProdCatFilter] = useState<string>("all");
+  const [prodPage, setProdPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -352,8 +355,49 @@ export function AdminCatalogManagerTab({
       </div>
 
       {/* PRODUCTS TABLE */}
-      {subTab === "products" && (
+      {subTab === "products" && (() => {
+        const term = prodSearch.trim().toLowerCase();
+        const filteredProds = products.filter((p) => {
+          const catOk = prodCatFilter === "all" || String(p.categoryId) === prodCatFilter;
+          if (!catOk) return false;
+          if (!term) return true;
+          return (
+            p.name.toLowerCase().includes(term) ||
+            p.productCode.toLowerCase().includes(term) ||
+            p.categoryName.toLowerCase().includes(term)
+          );
+        });
+        const PAGE_SIZE = 25;
+        const totalPages = Math.max(1, Math.ceil(filteredProds.length / PAGE_SIZE));
+        const safePage = Math.min(prodPage, totalPages);
+        const visibleProds = filteredProds.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+        return (
         <div className="bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3 bg-stone-50/70">
+            <input
+              type="search"
+              value={prodSearch}
+              onChange={(e) => { setProdSearch(e.target.value); setProdPage(1); }}
+              placeholder="Filter tiles by name, SKU, or category..."
+              className="flex-1 min-w-[220px] px-3.5 py-2 text-sm bg-white border border-stone-300 rounded-lg"
+            />
+            <select
+              value={prodCatFilter}
+              onChange={(e) => { setProdCatFilter(e.target.value); setProdPage(1); }}
+              className="px-3.5 py-2 text-sm bg-white border border-stone-300 rounded-lg"
+            >
+              <option value="all">All Categories ({products.length})</option>
+              {categories.map((c) => (
+                <option key={c.id} value={String(c.id)}>
+                  {c.name} ({c.productCount})
+                </option>
+              ))}
+            </select>
+            <span className="text-xs font-mono text-slate-500">
+              {filteredProds.length} matching · Page {safePage}/{totalPages}
+            </span>
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead className="bg-stone-50 text-xs uppercase tracking-wider text-slate-500 border-b border-stone-200">
@@ -368,7 +412,7 @@ export function AdminCatalogManagerTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
-                {products.map((p) => (
+                {visibleProds.map((p) => (
                   <tr key={p.id} className="hover:bg-stone-50/70">
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
@@ -433,8 +477,32 @@ export function AdminCatalogManagerTab({
               </tbody>
             </table>
           </div>
+          {totalPages > 1 && (
+            <div className="px-5 py-3 border-t border-stone-200 flex items-center justify-between text-xs bg-stone-50">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setProdPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-1.5 rounded-lg border border-stone-300 bg-white font-semibold disabled:opacity-40"
+              >
+                ← Previous
+              </button>
+              <span className="font-mono text-slate-600">
+                Page {safePage} of {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setProdPage((p) => Math.min(totalPages, p + 1))}
+                className="px-3 py-1.5 rounded-lg border border-stone-300 bg-white font-semibold disabled:opacity-40"
+              >
+                Next →
+              </button>
+            </div>
+          )}
         </div>
-      )}
+        );
+      })()}
 
       {/* CATEGORIES TABLE */}
       {subTab === "categories" && (

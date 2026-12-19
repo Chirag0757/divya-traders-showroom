@@ -1,3 +1,4 @@
+using System.Text.Json;
 using DivyaTraders.Api.Models;
 using DivyaTraders.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -541,6 +542,8 @@ public static class DbSeeder
             await db.SaveChangesAsync();
         }
 
+        await SeedCatalogManifestAsync(db);
+
         if (!await db.PacardServices.AnyAsync())
         {
             db.PacardServices.AddRange(
@@ -791,5 +794,113 @@ public static class DbSeeder
         }
 
         await db.SaveChangesAsync();
+    }
+
+    private sealed class SeedManifestItem
+    {
+        public string CategorySlug { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string Slug { get; set; } = "";
+        public string ProductCode { get; set; } = "";
+        public string ShortDescription { get; set; } = "";
+        public string Description { get; set; } = "";
+        public string PrimaryImageUrl { get; set; } = "";
+        public string Dimensions { get; set; } = "600 × 1200 mm";
+        public string Thickness { get; set; } = "9.5 mm";
+        public string CartonCoverage { get; set; } = "1.44 sq.m / 2 slabs";
+        public List<string> Colors { get; set; } = new();
+        public List<string> Finishes { get; set; } = new();
+        public List<string> Applications { get; set; } = new();
+        public string DefaultScene360 { get; set; } = "living-room";
+        public bool IsFeatured { get; set; }
+    }
+
+    private static async Task SeedCatalogManifestAsync(AppDbContext db)
+    {
+        var candidates = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "Data", "tile-catalog-seed.json"),
+            Path.Combine(Directory.GetCurrentDirectory(), "Data", "tile-catalog-seed.json")
+        };
+        var path = candidates.FirstOrDefault(File.Exists);
+        if (path == null) return;
+
+        var json = await File.ReadAllTextAsync(path);
+        var items = JsonSerializer.Deserialize<List<SeedManifestItem>>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        if (items == null || items.Count == 0) return;
+
+        var cats = await db.Categories.ToDictionaryAsync(c => c.Slug, c => c.Id);
+        var existingCodes = new HashSet<string>(
+            await db.Products.IgnoreQueryFilters().Select(p => p.ProductCode).ToListAsync(),
+            StringComparer.OrdinalIgnoreCase);
+        var existingSlugs = new HashSet<string>(
+            await db.Products.IgnoreQueryFilters().Select(p => p.Slug).ToListAsync(),
+            StringComparer.OrdinalIgnoreCase);
+
+        var toAdd = new List<Product>();
+        int seq = 1000;
+        foreach (var item in items)
+        {
+            seq++;
+            if (!cats.TryGetValue(item.CategorySlug, out var catId)) continue;
+
+            // Ensure globally unique product code even if manifest prefix collides with initial curated 12
+            var code = item.ProductCode;
+            if (existingCodes.Contains(code))
+            {
+                var parts = code.Split('-');
+                code = parts.Length >= 2 ? $"{parts[0]}-{parts[1]}-{seq}" : $"DT-{seq}";
+            }
+            if (existingCodes.Contains(code) || existingSlugs.Contains(item.Slug)) continue;
+
+            existingCodes.Add(code);
+            existingSlugs.Add(item.Slug);
+
+            var colors = item.Colors.Count > 0 ? item.Colors : new List<string> { "Natural Mineral", "Architectural Tone" };
+            var finishes = item.Finishes.Count > 0 ? item.Finishes : new List<string> { "Satin Matte" };
+            var apps = item.Applications.Count > 0 ? item.Applications : new List<string> { "Floor", "Wall" };
+
+            toAdd.Add(new Product
+            {
+                CategoryId = catId,
+                Name = item.Name,
+                Slug = item.Slug,
+                ProductCode = code,
+                ShortDescription = item.ShortDescription,
+                Description = item.Description,
+                PrimaryImageUrl = item.PrimaryImageUrl,
+                GalleryImagesJson = ShowroomMapper.Serialize(new[] { item.PrimaryImageUrl }),
+                Dimensions = item.Dimensions,
+                Thickness = item.Thickness,
+                CartonCoverage = item.CartonCoverage,
+                ColorsJson = ShowroomMapper.Serialize(colors),
+                FinishesJson = ShowroomMapper.Serialize(finishes),
+                SpecificationsJson = ShowroomMapper.Serialize(new Dictionary<string, string>
+                {
+                    ["Body Composition"] = "Vitrified Architectural Porcelain",
+                    ["Water Absorption"] = "< 0.2% (ISO 10545-3)",
+                    ["Abrasion Resistance"] = "PEI Class IV",
+                    ["Edge Profile"] = "Precision Rectified",
+                    ["Chemical & Stain"] = "Class A / Class 5 Resistant"
+                }),
+                FeaturesJson = ShowroomMapper.Serialize(new[]
+                {
+                    "Lot & caliber verified supply",
+                    "Stain, moisture, and scratch resistant surface",
+                    "360° room visualizer ready"
+                }),
+                ApplicationsJson = ShowroomMapper.Serialize(apps),
+                Show360View = true,
+                DefaultScene360 = string.IsNullOrWhiteSpace(item.DefaultScene360) ? "living-room" : item.DefaultScene360,
+                IsActive = true,
+                IsFeatured = false
+            });
+        }
+
+        if (toAdd.Count > 0)
+        {
+            db.Products.AddRange(toAdd);
+            await db.SaveChangesAsync();
+        }
     }
 }
