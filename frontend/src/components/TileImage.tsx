@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ImageOff } from "lucide-react";
 import { CenterTileLoader } from "./CenterTileLoader";
+import { useBranding } from "./BrandingContext";
 
 export function ProductBrandBadge({
   size = "sm",
@@ -11,6 +12,9 @@ export function ProductBrandBadge({
   size?: "xs" | "sm" | "md";
   className?: string;
 }) {
+  const { logoUrl, companyName } = useBranding();
+  if (!logoUrl) return null;
+
   const sizeClasses =
     size === "md"
       ? "bottom-3 left-3 sm:bottom-3.5 sm:left-3.5 px-2.5 py-1.5 rounded-lg"
@@ -31,8 +35,8 @@ export function ProductBrandBadge({
       className={`pointer-events-none select-none absolute z-20 inline-flex items-center bg-white/92 backdrop-blur-xs border border-stone-200/80 shadow-sm ${sizeClasses} ${className}`}
     >
       <img
-        src="/images/divya-traders-logo.png"
-        alt="Divya Traders"
+        src={logoUrl}
+        alt={companyName}
         className={`${imgClasses} object-contain`}
       />
     </div>

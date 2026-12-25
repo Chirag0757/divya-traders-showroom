@@ -1,15 +1,19 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Edit2, Plus, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, Edit2, Plus, Trash2, Upload } from "lucide-react";
 import type {
   AchievementStat,
   ApiResponse,
   CatalogDocument,
   HeroBanner,
+  NavMenuItem,
+  NavSubMenuItem,
+  NavUtilityLink,
   PacardService,
   PagedResponse,
   SiteContentBlock,
+  SiteNavigationConfig,
   SurfaceApplication,
   TileFeature,
 } from "@/lib/types";
@@ -727,24 +731,44 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
 
           {section === "pages" && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {contentPaged.items.map((b) => (
-                <div key={b.id} className="bg-stone-50/50 p-5 rounded-xl border border-stone-200 space-y-2">
-                  <span className="px-2.5 py-0.5 rounded bg-navy-900/10 text-navy-900 font-mono text-xs">
-                    {b.contentKey}
-                  </span>
-                  <h4 className="font-display text-xl font-semibold text-navy-950">{b.title}</h4>
-                  <p className="text-xs text-slate-500">{b.subtitle}</p>
-                  <div className="pt-2 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => { setErr(null); setMsg(null); setEditingBlock({ ...b }); }}
-                      className="text-xs font-bold uppercase tracking-wider text-navy-900 hover:text-gold-600"
-                    >
-                      Edit Content JSON →
-                    </button>
+              {contentPaged.items.map((b) => {
+                let navLogoUrl = "";
+                if (b.contentKey === "site-navigation") {
+                  try {
+                    const parsed = JSON.parse(b.contentJson || "{}") as { logoUrl?: string };
+                    navLogoUrl = typeof parsed.logoUrl === "string" ? parsed.logoUrl : "";
+                  } catch {
+                    navLogoUrl = "";
+                  }
+                }
+                return (
+                  <div key={b.id} className="bg-stone-50/50 p-5 rounded-xl border border-stone-200 space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="px-2.5 py-0.5 rounded bg-navy-900/10 text-navy-900 font-mono text-xs">
+                        {b.contentKey}
+                      </span>
+                      {b.contentKey === "site-navigation" && navLogoUrl && (
+                        <div className="bg-white border border-stone-200 rounded-md px-2 py-1">
+                          <img src={navLogoUrl} alt="Company Logo" className="h-5 w-auto object-contain" />
+                        </div>
+                      )}
+                    </div>
+                    <h4 className="font-display text-xl font-semibold text-navy-950">{b.title}</h4>
+                    <p className="text-xs text-slate-500">{b.subtitle}</p>
+                    <div className="pt-2 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => { setErr(null); setMsg(null); setEditingBlock({ ...b }); }}
+                        className="text-xs font-bold uppercase tracking-wider text-navy-900 hover:text-gold-600"
+                      >
+                        {b.contentKey === "site-navigation"
+                          ? "Edit Navbar & Logo →"
+                          : "Edit Content JSON →"}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -1459,6 +1483,480 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
               <input value={editingBlock.subtitle} onChange={(e) => setEditingBlock({ ...editingBlock, subtitle: e.target.value })} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
             </div>
           </div>
+
+          {editingBlock.contentKey === "site-navigation" && (() => {
+            let navObj: Partial<SiteNavigationConfig> = {};
+            let validJson = true;
+            try {
+              navObj = JSON.parse(editingBlock.contentJson || "{}") as Partial<SiteNavigationConfig>;
+            } catch {
+              validJson = false;
+            }
+
+            const companyNameVal = typeof navObj.companyName === "string" ? navObj.companyName : "";
+            const logoUrlVal = typeof navObj.logoUrl === "string" ? navObj.logoUrl : "";
+            const utilityTaglineVal =
+              typeof navObj.utilityTagline === "string" ? navObj.utilityTagline : "";
+            const searchPlaceholderVal =
+              typeof navObj.searchPlaceholder === "string" ? navObj.searchPlaceholder : "";
+            const utilityLinks: NavUtilityLink[] = Array.isArray(navObj.utilityLinks)
+              ? navObj.utilityLinks.map((l) => ({
+                  label: typeof l?.label === "string" ? l.label : "",
+                  href: typeof l?.href === "string" ? l.href : "",
+                  highlight: Boolean(l?.highlight),
+                }))
+              : [];
+            const menuItems: NavMenuItem[] = Array.isArray(navObj.menuItems)
+              ? navObj.menuItems.map((m) => ({
+                  label: typeof m?.label === "string" ? m.label : "",
+                  href: typeof m?.href === "string" ? m.href : "/",
+                  type:
+                    m?.type === "collections" || m?.type === "dropdown" ? m.type : "link",
+                  isActive: m?.isActive !== false,
+                  children: Array.isArray(m?.children)
+                    ? m.children.map((c) => ({
+                        label: typeof c?.label === "string" ? c.label : "",
+                        href: typeof c?.href === "string" ? c.href : "/",
+                        isActive: c?.isActive !== false,
+                      }))
+                    : [],
+                }))
+              : [];
+
+            const patchNav = (patch: Partial<SiteNavigationConfig>) => {
+              setEditingBlock((prev) => {
+                if (!prev) return prev;
+                try {
+                  const current = JSON.parse(prev.contentJson || "{}");
+                  return {
+                    ...prev,
+                    contentJson: JSON.stringify({ ...current, ...patch }, null, 2),
+                  };
+                } catch {
+                  return prev;
+                }
+              });
+            };
+
+            const moveMenuItem = (idx: number, delta: -1 | 1) => {
+              const target = idx + delta;
+              if (target < 0 || target >= menuItems.length) return;
+              const next = [...menuItems];
+              const [moved] = next.splice(idx, 1);
+              next.splice(target, 0, moved);
+              patchNav({ menuItems: next });
+            };
+
+            const updateMenuItem = (idx: number, patch: Partial<NavMenuItem>) => {
+              const next = menuItems.map((item, i) => (i === idx ? { ...item, ...patch } : item));
+              patchNav({ menuItems: next });
+            };
+
+            const updateSubItem = (
+              menuIdx: number,
+              subIdx: number,
+              patch: Partial<NavSubMenuItem>
+            ) => {
+              const next = menuItems.map((item, i) => {
+                if (i !== menuIdx) return item;
+                const children = (item.children ?? []).map((c, ci) =>
+                  ci === subIdx ? { ...c, ...patch } : c
+                );
+                return { ...item, children };
+              });
+              patchNav({ menuItems: next });
+            };
+
+            if (!validJson) {
+              return (
+                <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                  Fix JSON syntax below to manage company logo and navbar items visually.
+                </p>
+              );
+            }
+
+            return (
+              <div className="pt-3 border-t border-stone-200 space-y-5">
+                {/* Company Logo & Branding */}
+                <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-navy-900">
+                    Company Branding &amp; Logo
+                  </h4>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <div className="w-28 h-16 rounded-lg bg-white border border-stone-200 flex items-center justify-center p-2 shrink-0">
+                      {logoUrlVal ? (
+                        <img
+                          src={logoUrlVal}
+                          alt={companyNameVal || "Company Logo"}
+                          onError={(e) => {
+                            e.currentTarget.style.visibility = "hidden";
+                          }}
+                          className="max-h-full max-w-full object-contain"
+                        />
+                      ) : (
+                        <span className="text-[10px] text-slate-400">No Logo</span>
+                      )}
+                    </div>
+                    <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-navy-900 mb-1">
+                          Company Name
+                        </label>
+                        <input
+                          value={companyNameVal}
+                          onChange={(e) => patchNav({ companyName: e.target.value })}
+                          placeholder="Divya Traders"
+                          className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
+                        />
+                      </div>
+                      <div className="md:col-span-2">
+                        <label className="block text-[11px] font-semibold text-navy-900 mb-1">
+                          Logo Path (read-only)
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <input
+                            value={logoUrlVal}
+                            disabled
+                            readOnly
+                            placeholder="Upload company logo..."
+                            className="flex-1 min-w-0 px-3 py-2 text-xs border border-stone-300 rounded-lg bg-stone-100 text-slate-600 cursor-not-allowed"
+                          />
+                          <label className="px-3 py-2 bg-white border border-stone-300 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 hover:bg-stone-100 shrink-0">
+                            <Upload className="w-3.5 h-3.5" />
+                            {uploading ? "Uploading..." : "Upload Logo"}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) {
+                                  uploadAsset(f, "branding", (u) => {
+                                    patchNav({ logoUrl: u });
+                                  });
+                                }
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                          {logoUrlVal && (
+                            <button
+                              type="button"
+                              title="Remove logo"
+                              onClick={() => patchNav({ logoUrl: "" })}
+                              className="p-2 text-red-600 hover:bg-red-50 rounded-lg border border-transparent hover:border-red-200 shrink-0"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Utility Bar & Search */}
+                <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-navy-900">
+                      Top Utility Bar &amp; Search
+                    </h4>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        patchNav({
+                          utilityLinks: [
+                            ...utilityLinks,
+                            { label: "", href: "/", highlight: false },
+                          ],
+                        })
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-[11px] font-semibold text-navy-900 hover:bg-stone-100"
+                    >
+                      <Plus className="w-3 h-3" /> Add Utility Link
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="md:col-span-2">
+                      <label className="block text-[11px] font-semibold text-navy-900 mb-1">
+                        Utility Tagline
+                      </label>
+                      <input
+                        value={utilityTaglineVal}
+                        onChange={(e) => patchNav({ utilityTagline: e.target.value })}
+                        className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-navy-900 mb-1">
+                        Search Placeholder
+                      </label>
+                      <input
+                        value={searchPlaceholderVal}
+                        onChange={(e) => patchNav({ searchPlaceholder: e.target.value })}
+                        className="w-full px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
+                      />
+                    </div>
+                  </div>
+                  {utilityLinks.length > 0 && (
+                    <div className="space-y-2 pt-1">
+                      {utilityLinks.map((link, lIdx) => (
+                        <div
+                          key={lIdx}
+                          className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-white p-2.5 rounded-lg border border-stone-200"
+                        >
+                          <input
+                            value={link.label}
+                            onChange={(e) =>
+                              patchNav({
+                                utilityLinks: utilityLinks.map((u, i) =>
+                                  i === lIdx ? { ...u, label: e.target.value } : u
+                                ),
+                              })
+                            }
+                            placeholder="Label"
+                            className="sm:col-span-4 px-2.5 py-1.5 text-xs border border-stone-300 rounded-md"
+                          />
+                          <input
+                            value={link.href}
+                            onChange={(e) =>
+                              patchNav({
+                                utilityLinks: utilityLinks.map((u, i) =>
+                                  i === lIdx ? { ...u, href: e.target.value } : u
+                                ),
+                              })
+                            }
+                            placeholder="/path"
+                            className="sm:col-span-5 px-2.5 py-1.5 text-xs border border-stone-300 rounded-md font-mono"
+                          />
+                          <label className="sm:col-span-2 inline-flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(link.highlight)}
+                              onChange={(e) =>
+                                patchNav({
+                                  utilityLinks: utilityLinks.map((u, i) =>
+                                    i === lIdx ? { ...u, highlight: e.target.checked } : u
+                                  ),
+                                })
+                              }
+                            />
+                            Accent
+                          </label>
+                          <button
+                            type="button"
+                            title="Remove utility link"
+                            onClick={() =>
+                              patchNav({
+                                utilityLinks: utilityLinks.filter((_, i) => i !== lIdx),
+                              })
+                            }
+                            className="sm:col-span-1 justify-self-end p-1.5 text-red-600 hover:bg-red-50 rounded-md"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Navbar Menu Items */}
+                <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-navy-900">
+                        Navigation Menu Items ({menuItems.length})
+                      </h4>
+                      <p className="text-[11px] text-slate-500">
+                        Controls desktop and mobile navigation links, order, visibility, and dropdown sub-items.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        patchNav({
+                          menuItems: [
+                            ...menuItems,
+                            { label: "New Link", href: "/", type: "link", isActive: true, children: [] },
+                          ],
+                        })
+                      }
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold hover:bg-gold-400 shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add Menu Item
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    {menuItems.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3 rounded-xl bg-white border border-stone-200 space-y-2.5"
+                      >
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+                          <div className="md:col-span-3">
+                            <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-1">
+                              Label
+                            </label>
+                            <input
+                              value={item.label}
+                              onChange={(e) => updateMenuItem(idx, { label: e.target.value })}
+                              placeholder="Menu label"
+                              className="w-full px-2.5 py-2 text-xs border border-stone-300 rounded-lg"
+                            />
+                          </div>
+                          <div className="md:col-span-3">
+                            <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-1">
+                              Link Path
+                            </label>
+                            <input
+                              value={item.href}
+                              onChange={(e) => updateMenuItem(idx, { href: e.target.value })}
+                              placeholder="/collections"
+                              className="w-full px-2.5 py-2 text-xs border border-stone-300 rounded-lg font-mono"
+                            />
+                          </div>
+                          <div className="md:col-span-3">
+                            <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-1">
+                              Type
+                            </label>
+                            <CustomSelect
+                              value={item.type}
+                              onChange={(val) =>
+                                updateMenuItem(idx, {
+                                  type: val as NavMenuItem["type"],
+                                  children:
+                                    val === "dropdown" ? item.children ?? [] : item.children,
+                                })
+                              }
+                              options={[
+                                { value: "link", label: "Standard Link" },
+                                { value: "collections", label: "Collections Dropdown" },
+                                { value: "dropdown", label: "Custom Dropdown" },
+                              ]}
+                              size="sm"
+                            />
+                          </div>
+                          <div className="md:col-span-3 flex items-center justify-between md:justify-end gap-1.5 pb-0.5">
+                            <label className="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer mr-1">
+                              <input
+                                type="checkbox"
+                                checked={item.isActive !== false}
+                                onChange={(e) =>
+                                  updateMenuItem(idx, { isActive: e.target.checked })
+                                }
+                              />
+                              Active
+                            </label>
+                            <button
+                              type="button"
+                              title="Move up"
+                              disabled={idx === 0}
+                              onClick={() => moveMenuItem(idx, -1)}
+                              className="p-1.5 rounded-md border border-stone-200 hover:bg-stone-100 disabled:opacity-35"
+                            >
+                              <ArrowUp className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Move down"
+                              disabled={idx === menuItems.length - 1}
+                              onClick={() => moveMenuItem(idx, 1)}
+                              className="p-1.5 rounded-md border border-stone-200 hover:bg-stone-100 disabled:opacity-35"
+                            >
+                              <ArrowDown className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Remove menu item"
+                              onClick={() =>
+                                patchNav({
+                                  menuItems: menuItems.filter((_, i) => i !== idx),
+                                })
+                              }
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-md"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {item.type === "dropdown" && (
+                          <div className="pl-3 ml-1 border-l-2 border-gold-500/40 space-y-2 pt-1">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                Dropdown Sub-Items
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateMenuItem(idx, {
+                                    children: [
+                                      ...(item.children ?? []),
+                                      { label: "New Sub-Link", href: "/", isActive: true },
+                                    ],
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-stone-100 border border-stone-300 text-[10px] font-semibold text-navy-900 hover:bg-stone-200"
+                              >
+                                <Plus className="w-3 h-3" /> Add Sub-Item
+                              </button>
+                            </div>
+                            {(item.children ?? []).map((child, cIdx) => (
+                              <div
+                                key={cIdx}
+                                className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                              >
+                                <input
+                                  value={child.label}
+                                  onChange={(e) =>
+                                    updateSubItem(idx, cIdx, { label: e.target.value })
+                                  }
+                                  placeholder="Sub-item label"
+                                  className="sm:col-span-5 px-2.5 py-1.5 text-xs border border-stone-300 rounded-md"
+                                />
+                                <input
+                                  value={child.href}
+                                  onChange={(e) =>
+                                    updateSubItem(idx, cIdx, { href: e.target.value })
+                                  }
+                                  placeholder="/path"
+                                  className="sm:col-span-4 px-2.5 py-1.5 text-xs border border-stone-300 rounded-md font-mono"
+                                />
+                                <label className="sm:col-span-2 inline-flex items-center gap-1 text-[11px] text-slate-700 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={child.isActive !== false}
+                                    onChange={(e) =>
+                                      updateSubItem(idx, cIdx, { isActive: e.target.checked })
+                                    }
+                                  />
+                                  Active
+                                </label>
+                                <button
+                                  type="button"
+                                  title="Remove sub-item"
+                                  onClick={() =>
+                                    updateMenuItem(idx, {
+                                      children: (item.children ?? []).filter((_, ci) => ci !== cIdx),
+                                    })
+                                  }
+                                  className="sm:col-span-1 justify-self-end p-1 text-red-600 hover:bg-red-50 rounded-md"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {editingBlock.contentKey === "company-intro" && (() => {
             let parsedObj: Record<string, unknown> = {};

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { PagedResponse, Product } from "@/lib/types";
 import { CenterTileLoader } from "./CenterTileLoader";
+import { useBranding } from "./BrandingContext";
 
 export type RoomSceneId =
   | "living-room"
@@ -336,6 +337,7 @@ export function RoomVisualizer360({
   tilesPage,
   onChangeTilesPage,
 }: RoomVisualizer360Props) {
+  const { logoUrl, companyName } = useBranding();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -884,12 +886,21 @@ export function RoomVisualizer360({
         {/* Top-Left Brand + Selected Tile Floating Glass Card */}
         <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 flex items-start gap-2 max-w-[calc(100%-24px)]">
           <div className="bg-white/92 backdrop-blur-md rounded-xl px-2.5 py-2 shadow-md border border-stone-200/80 flex items-center gap-2.5">
-            <img
-              src="/images/divya-traders-logo.png"
-              alt="Divya Traders"
-              className="h-7 sm:h-8 w-auto object-contain shrink-0"
-            />
-            <div className="h-7 w-px bg-stone-200 shrink-0" />
+            {logoUrl ? (
+              <>
+                <img
+                  src={logoUrl}
+                  alt={companyName}
+                  className="h-7 sm:h-8 w-auto object-contain shrink-0"
+                />
+                <div className="h-7 w-px bg-stone-200 shrink-0" />
+              </>
+            ) : (
+              <>
+                <span className="text-[11px] font-bold text-navy-950 shrink-0">{companyName}</span>
+                <div className="h-7 w-px bg-stone-200 shrink-0" />
+              </>
+            )}
             <img
               src={normalizedPrimaryImageUrl}
               alt={activeProduct.name}

@@ -126,6 +126,35 @@ export interface SiteContentBlock {
   updatedAtUtc: string;
 }
 
+export interface NavUtilityLink {
+  label: string;
+  href: string;
+  highlight?: boolean;
+}
+
+export interface NavSubMenuItem {
+  label: string;
+  href: string;
+  isActive?: boolean;
+}
+
+export interface NavMenuItem {
+  label: string;
+  href: string;
+  type: "link" | "collections" | "dropdown";
+  isActive?: boolean;
+  children?: NavSubMenuItem[];
+}
+
+export interface SiteNavigationConfig {
+  companyName: string;
+  logoUrl: string;
+  utilityTagline?: string;
+  utilityLinks?: NavUtilityLink[];
+  searchPlaceholder?: string;
+  menuItems: NavMenuItem[];
+}
+
 export interface CatalogDocument {
   id: number;
   title: string;

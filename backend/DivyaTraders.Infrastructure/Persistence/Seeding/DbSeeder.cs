@@ -892,6 +892,51 @@ public static class DbSeeder
             );
         }
 
+        if (!await db.SiteContentBlocks.AnyAsync(b => b.ContentKey == "site-navigation"))
+        {
+            db.SiteContentBlocks.Add(new SiteContentBlock
+            {
+                ContentKey = "site-navigation",
+                Title = "Navbar & Company Branding",
+                Subtitle = "HEADER LOGO, UTILITY BAR & NAVIGATION MENU",
+                ContentJson = DivyaTraders.Application.Common.Helpers.JsonMappingHelper.Serialize(new
+                {
+                    companyName = "Divya Traders",
+                    logoUrl = "/uploads/branding/divya-traders-logo.png",
+                    utilityTagline = "Divya Traders Architectural Porcelain & Digital Tile Showroom",
+                    utilityLinks = new object[]
+                    {
+                        new { label = "PACARD Services", href = "/services", highlight = false },
+                        new { label = "Digital Catalog", href = "/catalog", highlight = true }
+                    },
+                    searchPlaceholder = "Search tiles or PACARD...",
+                    menuItems = new object[]
+                    {
+                        new { label = "Home", href = "/", type = "link", isActive = true },
+                        new { label = "Features", href = "/features", type = "link", isActive = true },
+                        new { label = "Surface", href = "/surfaces", type = "link", isActive = true },
+                        new { label = "Collections", href = "/collections", type = "collections", isActive = true },
+                        new { label = "Catalog", href = "/catalog", type = "link", isActive = true },
+                        new
+                        {
+                            label = "Resources",
+                            href = "/resources",
+                            type = "dropdown",
+                            isActive = true,
+                            children = new object[]
+                            {
+                                new { label = "Warranty & Assurance", href = "/resources/warranty", isActive = true },
+                                new { label = "Installation Guide", href = "/resources/installation-guide", isActive = true },
+                                new { label = "PACARD Services", href = "/services", isActive = true }
+                            }
+                        },
+                        new { label = "About Us", href = "/about", type = "link", isActive = true },
+                        new { label = "Contact Us", href = "/contact", type = "link", isActive = true }
+                    }
+                })
+            });
+        }
+
         await db.SaveChangesAsync();
 
         // Seed realistic initial inquiries & contact requests for dashboard analytics
