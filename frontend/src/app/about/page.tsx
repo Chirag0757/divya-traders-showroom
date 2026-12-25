@@ -59,20 +59,20 @@ export default async function AboutPage() {
   return (
     <div className="bg-stone-50 min-h-screen">
       {(aboutBlock?.subtitle || aboutBlock?.title || parsed.story) && (
-        <section className="bg-navy-950 text-white py-20 border-b border-navy-800">
+        <section className="light-hero-band py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {aboutBlock?.subtitle && (
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-400">
+              <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
                 {aboutBlock.subtitle}
               </span>
             )}
             {aboutBlock?.title && (
-              <h1 className="font-display text-4xl sm:text-5xl font-semibold mt-3">
+              <h1 className="font-display text-4xl sm:text-5xl font-semibold text-navy-950 mt-3">
                 {aboutBlock.title}
               </h1>
             )}
             {parsed.story && (
-              <p className="mt-4 text-lg text-stone-200 max-w-3xl leading-relaxed">
+              <p className="mt-4 text-lg text-slate-600 max-w-3xl leading-relaxed">
                 {parsed.story}
               </p>
             )}
@@ -159,7 +159,7 @@ export default async function AboutPage() {
                 {parsed.cta.primaryText && parsed.cta.primaryLink && (
                   <Link
                     href={parsed.cta.primaryLink}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-navy-900 text-white text-xs font-semibold uppercase tracking-wider hover:bg-navy-800"
+                    className="btn-showroom btn-showroom-gold inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400"
                   >
                     {parsed.cta.primaryText} <ArrowRight className="w-4 h-4" />
                   </Link>

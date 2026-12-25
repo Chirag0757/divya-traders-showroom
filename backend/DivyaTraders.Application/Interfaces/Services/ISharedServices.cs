@@ -15,6 +15,12 @@ public interface IAuthService
     Task<AuthStepResult> DirectPasswordLoginAsync(AdminDirectLoginRequest request, string ipAddress, CancellationToken ct = default);
     Task<AuthStepResult> VerifyOtpAsync(AdminVerifyOtpRequest request, string ipAddress, CancellationToken ct = default);
     Task<AuthStepResult> ResendOtpAsync(AdminResendOtpRequest request, string ipAddress, CancellationToken ct = default);
+    Task<AuthStepResult> UpdateProfileAsync(int adminUserId, AdminUpdateProfileRequest request, string ipAddress, CancellationToken ct = default);
+    Task<AuthStepResult> ChangePasswordAsync(int adminUserId, AdminChangePasswordRequest request, string ipAddress, CancellationToken ct = default);
+    Task<AuthStepResult> ForgotPasswordAsync(AdminForgotPasswordRequest request, string ipAddress, CancellationToken ct = default);
+    Task<AuthStepResult> ResetPasswordAsync(AdminResetPasswordRequest request, string ipAddress, CancellationToken ct = default);
+    Task<AuthStepResult> VerifyResetEmailLocalAsync(AdminVerifyResetEmailRequest request, string ipAddress, CancellationToken ct = default);
+    Task<AuthStepResult> DirectResetPasswordLocalAsync(AdminDirectResetPasswordRequest request, string ipAddress, CancellationToken ct = default);
 }
 
 public interface IEmailQueueService

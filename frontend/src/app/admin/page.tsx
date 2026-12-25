@@ -12,6 +12,7 @@ import {
   LogOut,
   Mail,
   ShieldAlert,
+  UserCog,
 } from "lucide-react";
 import { apiFetchData } from "@/lib/api";
 import type { Category, DashboardStats, PagedResponse } from "@/lib/types";
@@ -41,8 +42,12 @@ const AdminCmsTab = dynamic(
   () => import("@/components/admin/AdminCmsTab").then((m) => m.AdminCmsTab),
   { ssr: false, loading: tabFallback }
 );
+const AdminProfileTab = dynamic(
+  () => import("@/components/admin/AdminProfileTab").then((m) => m.AdminProfileTab),
+  { ssr: false, loading: tabFallback }
+);
 
-type TabId = "dashboard" | "catalog-mgr" | "inquiries" | "cms" | "security";
+type TabId = "dashboard" | "catalog-mgr" | "inquiries" | "cms" | "security" | "profile";
 
 interface AuditLogRecord {
   id: number;
@@ -79,6 +84,8 @@ export default function AdminPage() {
   const [session, setSession] = useState<AdminSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [tab, setTab] = useState<TabId>("dashboard");
+  const [catalogSubTab, setCatalogSubTab] = useState<"products" | "categories">("products");
+  const [inquiryView, setInquiryView] = useState<"product" | "contact">("product");
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -202,10 +209,22 @@ export default function AdminPage() {
   }, [session?.token, loadSummary]);
 
   useEffect(() => {
+    if (session?.token && tab === "dashboard") {
+      void loadSummary();
+    }
+  }, [session?.token, tab, loadSummary]);
+
+  useEffect(() => {
     if (session?.token && tab === "security") {
       loadAuditLogs();
     }
   }, [session?.token, tab, loadAuditLogs]);
+
+  useEffect(() => {
+    if (session?.token && tab === "dashboard") {
+      void loadSummary();
+    }
+  }, [session?.token, tab, loadSummary]);
 
   useEffect(() => {
     if (session?.token && tab === "security") {
@@ -231,24 +250,24 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-stone-100 flex flex-col">
       {/* Top Admin Header */}
-      <header className="bg-navy-950 text-white border-b border-navy-800 sticky top-0 z-40">
+      <header className="bg-white text-navy-950 border-b border-stone-200 sticky top-0 z-40 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="bg-white px-2.5 py-1 rounded-md">
+            <div className="bg-stone-50 border border-stone-200 px-2.5 py-1 rounded-md">
               <img src="/images/divya-traders-logo.png" alt="Divya Traders" className="h-7 w-auto" />
             </div>
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-gold-400 block">
+              <span className="text-[10px] font-bold uppercase tracking-widest text-gold-600 block">
                 Showroom Management
               </span>
-              <span className="text-sm font-semibold">{session.fullName}</span>
+              <span className="text-sm font-semibold text-navy-950">{session.fullName}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/20 text-xs hover:border-gold-400 hover:text-gold-400 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-navy-900 text-xs font-medium hover:border-gold-500 hover:text-gold-600 transition-colors"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               View Website
@@ -256,7 +275,7 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 text-xs font-semibold hover:bg-red-500/80 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-100 border border-stone-200 text-navy-900 text-xs font-semibold hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition-colors"
             >
               <LogOut className="w-3.5 h-3.5" />
               Sign Out
@@ -265,7 +284,7 @@ export default function AdminPage() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="bg-navy-900 border-t border-white/10">
+        <div className="bg-[#f4efe7] border-t border-stone-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-1 overflow-x-auto py-1.5">
             {(
               [
@@ -274,6 +293,7 @@ export default function AdminPage() {
                 ["inquiries", "Inquiries & Contacts", Mail],
                 ["cms", "CMS & PACARD Content", FileText],
                 ["security", "2FA Logs & Email Queue", ShieldAlert],
+                ["profile", "Profile & Password", UserCog],
               ] as const
             ).map(([id, label, Icon]) => (
               <button
@@ -282,8 +302,8 @@ export default function AdminPage() {
                 onClick={() => setTab(id)}
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                   tab === id
-                    ? "bg-gold-500 text-navy-950 font-bold"
-                    : "text-stone-300 hover:text-white hover:bg-white/10"
+                    ? "bg-gold-500 text-navy-950 font-bold shadow-2xs"
+                    : "text-slate-600 hover:text-navy-950 hover:bg-white/80"
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -296,20 +316,39 @@ export default function AdminPage() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {tab === "dashboard" && <AdminDashboardTab stats={stats} />}
+        {tab === "dashboard" && (
+          <AdminDashboardTab
+            token={session.token}
+            stats={stats}
+            categories={categories}
+            onNavigateTab={({ tab: nextTab, subTab, inquiryView: nextView }) => {
+              if (subTab) setCatalogSubTab(subTab);
+              if (nextView) setInquiryView(nextView);
+              setTab(nextTab);
+            }}
+          />
+        )}
         {tab === "catalog-mgr" && (
           <AdminCatalogManagerTab
             token={session.token}
             categories={categories}
             totalProductsCount={stats?.totalProducts ?? 0}
+            initialSubTab={catalogSubTab}
             onRefresh={refreshAfterMutation}
           />
         )}
         {tab === "inquiries" && (
-          <AdminInquiriesTab token={session.token} onRefresh={refreshAfterMutation} />
+          <AdminInquiriesTab
+            token={session.token}
+            initialView={inquiryView}
+            onRefresh={refreshAfterMutation}
+          />
         )}
         {tab === "cms" && (
           <AdminCmsTab token={session.token} onRefresh={refreshAfterMutation} />
+        )}
+        {tab === "profile" && (
+          <AdminProfileTab session={session} onSessionUpdated={handleAuthenticated} />
         )}
         {tab === "security" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -31,9 +31,9 @@ export function BackButton({
 
   const styles =
     variant === "light"
-      ? "group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-white/25 bg-white/10 text-white text-xs font-semibold uppercase tracking-wider backdrop-blur-xs"
+      ? "group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-stone-300 bg-white/90 text-navy-950 text-xs font-semibold uppercase tracking-wider shadow-xs backdrop-blur-xs"
       : variant === "subtle"
-        ? "group inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gold-400 hover:text-gold-300 transition-colors"
+        ? "group inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gold-600 hover:text-navy-950 transition-colors"
         : "group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-stone-300 bg-white text-navy-900 text-xs font-bold uppercase tracking-wider shadow-xs";
 
   return (

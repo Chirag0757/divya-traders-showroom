@@ -150,8 +150,8 @@ export function CatalogExplorer({
 
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
-      {/* Mysurface-inspired Architectural Catalog Header */}
-      <section className="bg-navy-950 text-white py-12 sm:py-14 border-b border-navy-800">
+      {/* Light Architectural Catalog Header */}
+      <section className="light-hero-band py-12 sm:py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-4">
             <BackButton fallbackHref="/" variant="light" />
@@ -159,43 +159,43 @@ export function CatalogExplorer({
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div>
               {headerBlock?.subtitle && (
-                <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-400">
+                <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
                   <Sparkles className="w-4 h-4" />
                   {headerBlock.subtitle}
                 </span>
               )}
               {headerBlock?.title && (
-                <h1 className="font-display text-4xl sm:text-5xl font-semibold mt-2">
+                <h1 className="font-display text-4xl sm:text-5xl font-semibold text-navy-950 mt-2">
                   {headerBlock.title}
                 </h1>
               )}
               {headerMeta.description && (
-                <p className="mt-2.5 text-stone-300 max-w-2xl text-sm sm:text-base">
+                <p className="mt-2.5 text-slate-600 max-w-2xl text-sm sm:text-base">
                   {headerMeta.description}
                 </p>
               )}
             </div>
 
-            {/* Summary KPIs (Mysurface style) */}
-            <div className="flex items-center gap-6 bg-white/5 border border-white/10 rounded-2xl px-6 py-4 shrink-0">
+            {/* Summary KPIs */}
+            <div className="flex items-center gap-6 bg-white/90 border border-stone-200 shadow-xs rounded-2xl px-6 py-4 shrink-0">
               <div>
-                <p className="text-2xl font-display font-semibold text-gold-400">{categories.length}</p>
+                <p className="text-2xl font-display font-semibold text-gold-600">{categories.length}</p>
                 {headerMeta.categoriesLabel && (
-                  <p className="text-[11px] uppercase tracking-wider text-stone-300">{headerMeta.categoriesLabel}</p>
+                  <p className="text-[11px] uppercase tracking-wider text-slate-500">{headerMeta.categoriesLabel}</p>
                 )}
               </div>
-              <div className="h-9 w-px bg-white/15" />
+              <div className="h-9 w-px bg-stone-200" />
               <div>
-                <p className="text-2xl font-display font-semibold text-white">{totalCatalogDesigns}</p>
+                <p className="text-2xl font-display font-semibold text-navy-950">{totalCatalogDesigns}</p>
                 {headerMeta.designsLabel && (
-                  <p className="text-[11px] uppercase tracking-wider text-stone-300">{headerMeta.designsLabel}</p>
+                  <p className="text-[11px] uppercase tracking-wider text-slate-500">{headerMeta.designsLabel}</p>
                 )}
               </div>
-              <div className="h-9 w-px bg-white/15" />
+              <div className="h-9 w-px bg-stone-200" />
               <div>
-                <p className="text-2xl font-display font-semibold text-gold-400">{catalogs.length}</p>
+                <p className="text-2xl font-display font-semibold text-gold-600">{catalogs.length}</p>
                 {headerMeta.pdfsLabel && (
-                  <p className="text-[11px] uppercase tracking-wider text-stone-300">{headerMeta.pdfsLabel}</p>
+                  <p className="text-[11px] uppercase tracking-wider text-slate-500">{headerMeta.pdfsLabel}</p>
                 )}
               </div>
             </div>
@@ -422,7 +422,7 @@ export function CatalogExplorer({
                         <Link
                           href={`/products/${tile.slug}/360`}
                           onClick={(e) => e.stopPropagation()}
-                          className="btn-showroom btn-showroom-360 absolute bottom-2.5 right-2.5 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-gold-400 text-[10px] font-bold shadow-md"
+                          className="btn-showroom btn-showroom-360 absolute bottom-2.5 right-2.5 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-gold-600 text-[10px] font-bold shadow-md"
                         >
                           <Box className="w-3 h-3" />
                           <span>360° View</span>
@@ -713,7 +713,7 @@ export function CatalogExplorer({
       {previewPdf && (
         <div className="fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[86vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+            <div className="px-6 py-4 bg-[#f4efe7] border-b border-stone-200 text-navy-950 flex items-center justify-between">
               <div>
                 <p className="text-[11px] uppercase tracking-widest text-gold-400">{previewPdf.edition}</p>
                 <h3 className="font-display text-2xl font-semibold">{previewPdf.title}</h3>

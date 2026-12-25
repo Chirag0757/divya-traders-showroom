@@ -134,7 +134,7 @@ export function ProductDetailClient({
               <Link
                 href={`/products/${product.slug}/360`}
                 prefetch
-                className="group btn-showroom btn-showroom-360 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-gold-400 text-xs font-bold uppercase tracking-wider shadow-xs"
+                className="group btn-showroom btn-showroom-360 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-gold-600 text-xs font-bold uppercase tracking-wider shadow-xs"
               >
                 <Compass className="w-3.5 h-3.5 transition-transform duration-500 group-hover:rotate-180" />
                 <span>360° View</span>
@@ -261,7 +261,7 @@ export function ProductDetailClient({
                 <Link
                   href={`/products/${product.slug}/360`}
                   prefetch
-                  className="group btn-showroom btn-showroom-360 w-full sm:w-auto flex-1 min-w-[175px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl text-gold-400 font-bold text-xs uppercase tracking-wider shadow-md"
+                  className="group btn-showroom btn-showroom-360 w-full sm:w-auto flex-1 min-w-[175px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl text-gold-600 font-bold text-xs uppercase tracking-wider shadow-xs"
                 >
                   <Compass className="w-4 h-4 transition-transform duration-500 group-hover:rotate-180" />
                   <span>Launch 360° View</span>
@@ -284,7 +284,7 @@ export function ProductDetailClient({
                   setInquiryDefaultType("Enquire About This Tile");
                   setInquiryOpen(true);
                 }}
-                className="group btn-showroom btn-showroom-navy flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-navy-900 text-white font-bold text-xs uppercase tracking-wider hover:bg-navy-800 shadow-md"
+                className="group btn-showroom btn-showroom-outline flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border border-stone-300 bg-white text-navy-950 font-bold text-xs uppercase tracking-wider shadow-xs"
               >
                 <Mail className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 <span>Enquire About This Tile</span>
@@ -348,9 +348,9 @@ export function ProductDetailClient({
       {changeTileDrawerOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-navy-950/60 backdrop-blur-xs">
           <div className="bg-white w-full max-w-md h-full shadow-2xl border-l border-stone-200 flex flex-col">
-            <div className="p-5 bg-navy-900 text-white flex items-center justify-between">
+            <div className="p-5 bg-[#f4efe7] border-b border-stone-200 text-navy-950 flex items-center justify-between">
               <div>
-                <p className="text-[11px] uppercase tracking-widest text-gold-400 font-semibold">
+                <p className="text-[11px] uppercase tracking-widest text-gold-600 font-semibold">
                   {product.categoryName}
                 </p>
                 <h3 className="font-display text-2xl font-semibold">Change Tile Design</h3>
@@ -358,7 +358,7 @@ export function ProductDetailClient({
               <button
                 type="button"
                 onClick={() => setChangeTileDrawerOpen(false)}
-                className="p-2 rounded-lg text-stone-300 hover:text-white hover:bg-white/10"
+                className="p-2 rounded-lg text-slate-600 hover:text-navy-950 hover:bg-white/80"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -434,7 +434,7 @@ export function ProductDetailClient({
               <div className="pt-4 border-t border-stone-200">
                 <Link
                   href={`/collections/${product.categorySlug}`}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-lg bg-navy-900 text-white text-xs font-semibold uppercase tracking-wider hover:bg-navy-800"
+                  className="btn-showroom btn-showroom-gold w-full inline-flex items-center justify-center gap-2 py-3 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400"
                 >
                   Open Full {product.categoryName} Page
                 </Link>

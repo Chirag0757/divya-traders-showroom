@@ -82,9 +82,9 @@ export function ProductInquiryModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/70 backdrop-blur-xs">
       <div className="bg-white rounded-2xl shadow-2xl border border-stone-200 max-w-lg w-full overflow-hidden animate-fade-up">
-        <div className="bg-navy-900 px-6 py-5 flex items-center justify-between text-white">
+        <div className="bg-[#f4efe7] border-b border-stone-200 px-6 py-5 flex items-center justify-between text-navy-950">
           <div>
-            <p className="text-[11px] uppercase tracking-widest text-gold-400 font-semibold">
+            <p className="text-[11px] uppercase tracking-widest text-gold-600 font-semibold">
               {productCode} · Divya Traders Showroom
             </p>
             <h3 className="font-display text-2xl font-semibold mt-0.5">{productName}</h3>
@@ -92,7 +92,7 @@ export function ProductInquiryModal({
           <button
             type="button"
             onClick={resetAndClose}
-            className="p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-white/10"
+            className="p-1.5 rounded-lg text-slate-600 hover:text-navy-950 hover:bg-white/80"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -115,7 +115,7 @@ export function ProductInquiryModal({
             <button
               type="button"
               onClick={resetAndClose}
-              className="mt-2 w-full py-3 rounded-lg bg-navy-900 text-white font-semibold text-sm hover:bg-navy-800 transition-colors"
+              className="btn-showroom btn-showroom-gold mt-2 w-full py-3 rounded-lg bg-gold-500 text-navy-950 font-bold text-sm hover:bg-gold-400 transition-colors"
             >
               Return to Product
             </button>

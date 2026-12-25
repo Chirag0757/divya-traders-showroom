@@ -40,12 +40,13 @@ export interface ContactRequestRecord {
 
 interface AdminInquiriesTabProps {
   token: string;
+  initialView?: "product" | "contact";
   onRefresh: () => Promise<void>;
 }
 
 const STATUS_BADGE: Record<string, string> = {
   New: "bg-amber-100 text-amber-800",
-  "In Progress": "bg-sky-100 text-sky-800",
+  "In Progress": "bg-gold-100 text-gold-600",
   Completed: "bg-emerald-100 text-emerald-800",
   Resolved: "bg-emerald-100 text-emerald-800",
 };
@@ -60,8 +61,16 @@ const EMPTY_PAGED = <T,>(pageSize: number): PagedResponse<T> => ({
   hasNextPage: false,
 });
 
-export function AdminInquiriesTab({ token, onRefresh }: AdminInquiriesTabProps) {
-  const [view, setView] = useState<"product" | "contact">("product");
+export function AdminInquiriesTab({
+  token,
+  initialView = "product",
+  onRefresh,
+}: AdminInquiriesTabProps) {
+  const [view, setView] = useState<"product" | "contact">(initialView);
+
+  useEffect(() => {
+    setView(initialView);
+  }, [initialView]);
   const [statusFilter, setStatusFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");

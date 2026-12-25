@@ -42,24 +42,24 @@ export default async function WarrantyPage() {
 
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
-      <section className="bg-navy-950 text-white py-16 border-b border-navy-800">
+      <section className="light-hero-band py-16">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-5">
             <BackButton fallbackHref="/" variant="light" />
           </div>
           {block?.subtitle && (
-            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-400">
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
               <ShieldCheck className="w-4 h-4" />
               {block.subtitle}
             </span>
           )}
           {block?.title && (
-            <h1 className="font-display text-4xl sm:text-5xl font-semibold mt-3">
+            <h1 className="font-display text-4xl sm:text-5xl font-semibold text-navy-950 mt-3">
               {block.title}
             </h1>
           )}
           {parsed.summary && (
-            <p className="mt-4 text-stone-300 leading-relaxed max-w-3xl">
+            <p className="mt-4 text-slate-600 leading-relaxed max-w-3xl">
               {parsed.summary}
             </p>
           )}
@@ -104,7 +104,7 @@ export default async function WarrantyPage() {
                 {parsed.primaryText && parsed.primaryLink && (
                   <Link
                     href={parsed.primaryLink}
-                    className="px-5 py-2.5 rounded-lg bg-navy-900 text-white text-xs font-semibold uppercase tracking-wider hover:bg-navy-800"
+                    className="btn-showroom btn-showroom-gold px-5 py-2.5 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400"
                   >
                     {parsed.primaryText}
                   </Link>

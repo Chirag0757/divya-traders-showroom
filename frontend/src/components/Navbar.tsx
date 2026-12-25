@@ -100,17 +100,17 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
   return (
     <header className="sticky top-0 z-50 border-b border-stone-200/90 glass-nav shadow-xs">
       {/* Top architectural utility strip */}
-      <div className="bg-navy-950 text-stone-200 text-xs py-1.5 px-4 hidden md:block">
+      <div className="bg-stone-100 text-slate-600 text-xs py-1.5 px-4 hidden md:block border-b border-stone-200/80">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <p className="tracking-wide flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-gold-400" />
+            <Sparkles className="w-3.5 h-3.5 text-gold-600" />
             <span>Divya Traders Architectural Porcelain &amp; Digital Tile Showroom</span>
           </p>
           <div className="flex items-center gap-5">
-            <Link href="/services" className="hover:text-gold-400 transition-colors">
+            <Link href="/services" className="hover:text-navy-950 transition-colors">
               PACARD Services
             </Link>
-            <Link href="/catalog" className="hover:text-gold-400 transition-colors font-medium text-gold-400">
+            <Link href="/catalog" className="hover:text-navy-950 transition-colors font-semibold text-gold-600">
               Digital Catalog
             </Link>
           </div>
@@ -205,7 +205,7 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
                     </div>
                     <Link
                       href="/collections"
-                      className="mt-2.5 flex items-center justify-center gap-1.5 w-full py-2.5 bg-navy-900 text-white text-xs font-semibold tracking-wider uppercase rounded-lg hover:bg-navy-800 transition-colors"
+                      className="btn-showroom btn-showroom-gold mt-2.5 flex items-center justify-center gap-1.5 w-full py-2.5 bg-gold-500 text-navy-950 text-xs font-bold tracking-wider uppercase rounded-lg hover:bg-gold-400 transition-colors"
                     >
                       View All Collections
                       <ArrowRight className="w-3.5 h-3.5" />

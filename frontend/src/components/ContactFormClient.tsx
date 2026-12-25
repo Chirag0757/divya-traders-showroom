@@ -52,7 +52,7 @@ export function ContactFormClient() {
           <button
             type="button"
             onClick={() => setResult(null)}
-            className="mt-2 px-6 py-2.5 rounded-lg bg-navy-900 text-white text-xs font-semibold uppercase tracking-wider"
+            className="mt-2 px-6 py-2.5 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400"
           >
             Send Another Message
           </button>
@@ -141,7 +141,7 @@ export function ContactFormClient() {
       <button
         type="submit"
         disabled={submitting}
-        className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-navy-900 text-white font-bold text-xs uppercase tracking-wider hover:bg-navy-800 transition-colors disabled:opacity-60"
+        className="btn-showroom btn-showroom-gold w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-gold-500 text-navy-950 font-bold text-xs uppercase tracking-wider hover:bg-gold-400 transition-colors disabled:opacity-60"
       >
         <Send className="w-4 h-4" />
         {submitting ? "Sending Request..." : "Submit Contact Request"}

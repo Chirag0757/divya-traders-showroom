@@ -46,24 +46,24 @@ export default async function InstallationGuidePage({
 
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
-      <section className="bg-navy-950 text-white py-16 border-b border-navy-800">
+      <section className="light-hero-band py-16">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="mb-5">
             <BackButton fallbackHref="/" variant="light" />
           </div>
           {block?.subtitle && (
-            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-400">
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
               <Wrench className="w-4 h-4" />
               {block.subtitle}
             </span>
           )}
           {block?.title && (
-            <h1 className="font-display text-4xl sm:text-5xl font-semibold mt-3">
+            <h1 className="font-display text-4xl sm:text-5xl font-semibold text-navy-950 mt-3">
               {block.title}
             </h1>
           )}
           {parsed.intro && (
-            <p className="mt-4 text-stone-300 leading-relaxed max-w-3xl">
+            <p className="mt-4 text-slate-600 leading-relaxed max-w-3xl">
               {parsed.intro}
             </p>
           )}
@@ -76,17 +76,17 @@ export default async function InstallationGuidePage({
         )}
 
         {hasCare && (
-          <div className="bg-navy-900 text-white p-8 rounded-2xl space-y-4">
+          <div className="bg-gradient-to-br from-[#fbf9f5] to-[#f1eae0] border border-[#e2d8c9] text-navy-950 p-8 rounded-2xl space-y-4 shadow-xs">
             {parsed.careHeading && (
-              <h2 className="font-display text-3xl font-semibold text-gold-400">
+              <h2 className="font-display text-3xl font-semibold text-navy-950">
                 {parsed.careHeading}
               </h2>
             )}
             {Array.isArray(parsed.careTips) && parsed.careTips.length > 0 && (
               <ul className="space-y-3">
                 {parsed.careTips.map((tip) => (
-                  <li key={tip} className="flex items-start gap-3 text-sm text-stone-200">
-                    <CheckCircle2 className="w-5 h-5 text-gold-400 shrink-0 mt-0.5" />
+                  <li key={tip} className="flex items-start gap-3 text-sm text-slate-700">
+                    <CheckCircle2 className="w-5 h-5 text-gold-600 shrink-0 mt-0.5" />
                     <span>{tip}</span>
                   </li>
                 ))}
@@ -96,7 +96,7 @@ export default async function InstallationGuidePage({
               <div className="pt-3">
                 <Link
                   href={parsed.ctaLink}
-                  className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gold-400 hover:text-gold-300"
+                  className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gold-600 hover:text-navy-950 transition-colors"
                 >
                   {parsed.ctaText}
                 </Link>

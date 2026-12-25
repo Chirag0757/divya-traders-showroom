@@ -20,13 +20,13 @@ export default async function SearchPage({
 
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
-      <section className="bg-navy-950 text-white py-14 border-b border-navy-800">
+      <section className="light-hero-band py-14">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-400">
+          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
             <Search className="w-4 h-4" />
             Unified Showroom Search
           </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold mt-2">
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-navy-950 mt-2">
             {q ? `Results for "${q}"` : "Search Products & PACARD Services"}
           </h1>
           <form action="/search" method="GET" className="mt-6 flex gap-2 max-w-xl">
@@ -34,7 +34,7 @@ export default async function SearchPage({
               name="q"
               defaultValue={q}
               placeholder="Search tile names, SKUs, collections, or PACARD services..."
-              className="flex-1 px-4 py-3 rounded-lg bg-white text-navy-950 text-sm focus:outline-none"
+              className="flex-1 px-4 py-3 rounded-lg bg-white border border-stone-300 text-navy-950 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500/30 focus:border-gold-500 shadow-xs"
             />
             <button
               type="submit"

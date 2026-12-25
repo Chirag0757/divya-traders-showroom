@@ -67,21 +67,21 @@ export function Product360PageClient({
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
       {/* Architectural 360° Page Header */}
-      <section className="bg-navy-950 text-white py-8 border-b border-navy-800">
+      <section className="light-hero-band py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <BackButton fallbackHref={`/products/${product.slug}`} variant="light" />
               <Link
                 href={`/products/${product.slug}`}
-                className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-white/25 bg-white/10 text-white text-xs font-semibold uppercase tracking-wider hover:text-white"
+                className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-stone-300 bg-white/90 text-navy-950 text-xs font-semibold uppercase tracking-wider"
               >
                 <ArrowLeft className="w-3.5 h-3.5 transition-transform duration-300 group-hover:-translate-x-1" />
                 <span>Product Details</span>
               </Link>
               <Link
                 href={`/collections/${product.categorySlug}`}
-                className="group btn-showroom btn-showroom-360 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-gold-400 text-xs font-semibold uppercase tracking-wider"
+                className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gold-400/50 bg-gold-100/70 text-gold-600 text-xs font-semibold uppercase tracking-wider"
               >
                 <Layers className="w-3.5 h-3.5" />
                 <span>{product.categoryName}</span>
@@ -106,7 +106,7 @@ export function Product360PageClient({
                   setInquiryType("Enquire About This Tile");
                   setInquiryOpen(true);
                 }}
-                className="group btn-showroom btn-showroom-navy inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-white/25 bg-navy-900 text-white text-xs font-bold uppercase tracking-wider hover:bg-navy-800"
+                className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-stone-300 bg-white text-navy-950 text-xs font-bold uppercase tracking-wider shadow-2xs"
               >
                 <Mail className="w-3.5 h-3.5" />
                 <span>Enquire</span>
@@ -116,18 +116,18 @@ export function Product360PageClient({
 
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pt-2">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-gold-400">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
                 <Compass className="w-4 h-4" />
                 Interactive 360° Spatial Room Visualizer
               </span>
-              <h1 className="font-display text-3xl sm:text-4xl font-semibold mt-1">
+              <h1 className="font-display text-3xl sm:text-4xl font-semibold text-navy-950 mt-1">
                 {product.name}{" "}
-                <span className="text-gold-400 font-mono text-lg sm:text-xl font-normal">
+                <span className="text-gold-600 font-mono text-lg sm:text-xl font-normal">
                   ({product.productCode})
                 </span>
               </h1>
             </div>
-            <p className="text-xs sm:text-sm text-stone-300 max-w-md">
+            <p className="text-xs sm:text-sm text-slate-600 max-w-md">
               Drag to inspect 360°, switch architectural rooms, zoom into grout lines, or swap tile designs live.
             </p>
           </div>

@@ -279,7 +279,7 @@ export function ProductGalleryShowcase({ product }: ProductGalleryShowcaseProps)
             <Link
               href={`/products/${product.slug}/360`}
               prefetch
-              className="group btn-showroom btn-showroom-360 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-gold-400 text-xs font-bold uppercase tracking-wider shadow-sm"
+              className="group btn-showroom btn-showroom-360 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-gold-600 text-xs font-bold uppercase tracking-wider shadow-sm"
             >
               <Compass className="w-3.5 h-3.5 transition-transform duration-500 group-hover:rotate-180" />
               <span>Open 360° View</span>

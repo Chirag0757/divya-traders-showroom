@@ -55,7 +55,7 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="mt-4 flex items-center gap-2">
           <Link
             href={`/products/${product.slug}`}
-            className="group/btn btn-showroom btn-showroom-navy flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-navy-900 text-white text-xs font-semibold uppercase tracking-wider hover:bg-navy-800"
+            className="group/btn btn-showroom btn-showroom-gold flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400 shadow-2xs"
           >
             <Eye className="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-hover/btn:scale-110" />
             <span className="whitespace-nowrap">Product Details</span>
@@ -65,7 +65,7 @@ export function ProductCard({ product }: { product: Product }) {
             <Link
               href={`/products/${product.slug}/360`}
               title="Open 360° Room View"
-              className="group/360 btn-showroom btn-showroom-360 inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-lg text-gold-400 text-xs font-bold"
+              className="group/360 btn-showroom btn-showroom-360 inline-flex items-center justify-center gap-1 px-3 py-2.5 rounded-lg text-gold-600 text-xs font-bold shadow-2xs"
             >
               <Compass className="w-4 h-4 transition-transform duration-500 group-hover/360:rotate-180" />
             </Link>

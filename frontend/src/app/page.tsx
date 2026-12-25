@@ -197,7 +197,7 @@ export default async function HomePage() {
                     {intro.primaryText && intro.primaryLink && (
                       <Link
                         href={intro.primaryLink}
-                        className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-navy-900 text-white text-xs font-semibold uppercase tracking-wider hover:bg-navy-800 transition-colors"
+                        className="btn-showroom btn-showroom-gold inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400 transition-colors"
                       >
                         {intro.primaryText}
                         <ArrowRight className="w-4 h-4" />
@@ -380,7 +380,7 @@ export default async function HomePage() {
                 {sections.collections?.ctaText && sections.collections?.ctaLink && (
                   <Link
                     href={sections.collections.ctaLink}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-navy-900 text-white text-xs font-semibold uppercase tracking-wider hover:bg-navy-800 transition-colors self-start md:self-auto"
+                    className="btn-showroom btn-showroom-gold inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400 transition-colors self-start md:self-auto"
                   >
                     {sections.collections.ctaText}
                     <ArrowRight className="w-4 h-4" />
@@ -469,23 +469,23 @@ export default async function HomePage() {
 
       {/* PACARD Architectural & Trade Services Banner */}
       {pacardBannerBlock && (
-        <section className="py-20 bg-navy-900 text-white">
+        <section className="py-20 bg-stone-50 border-t border-stone-200/80">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="rounded-3xl bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 border border-gold-500/30 p-8 sm:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 shadow-2xl">
+            <div className="rounded-3xl bg-gradient-to-br from-[#fbf9f5] via-[#f4eee4] to-[#ece2d3] border border-[#dfd2bc] p-8 sm:p-12 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 shadow-sm">
               <div className="space-y-4 max-w-2xl">
                 {pacardBannerBlock.subtitle && (
-                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold-500/20 text-gold-400 text-xs font-bold uppercase tracking-widest">
+                  <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 border border-gold-400/40 text-gold-600 text-xs font-bold uppercase tracking-widest">
                     <Briefcase className="w-3.5 h-3.5" />
                     {pacardBannerBlock.subtitle}
                   </span>
                 )}
                 {pacardBannerBlock.title && (
-                  <h2 className="font-display text-3xl sm:text-4xl font-semibold">
+                  <h2 className="font-display text-3xl sm:text-4xl font-semibold text-navy-950">
                     {pacardBannerBlock.title}
                   </h2>
                 )}
                 {pacardDescription && (
-                  <p className="text-stone-300 text-sm sm:text-base leading-relaxed">
+                  <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
                     {pacardDescription}
                   </p>
                 )}
@@ -496,7 +496,7 @@ export default async function HomePage() {
                   {pacardBanner.primaryText && pacardBanner.primaryLink && (
                     <Link
                       href={pacardBanner.primaryLink}
-                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-gold-500 text-navy-950 font-semibold text-xs uppercase tracking-wider hover:bg-gold-400 transition-colors"
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg bg-gold-500 text-navy-950 font-semibold text-xs uppercase tracking-wider hover:bg-gold-400 transition-colors shadow-xs"
                     >
                       {pacardBanner.primaryText}
                       <ArrowRight className="w-4 h-4" />
@@ -505,7 +505,7 @@ export default async function HomePage() {
                   {pacardBanner.secondaryText && pacardBanner.secondaryLink && (
                     <Link
                       href={pacardBanner.secondaryLink}
-                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg border border-white/30 text-white font-semibold text-xs uppercase tracking-wider hover:bg-white/10 transition-colors"
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-lg border border-stone-300 bg-white text-navy-950 font-semibold text-xs uppercase tracking-wider hover:border-gold-500 hover:text-gold-600 transition-colors"
                     >
                       {pacardBanner.secondaryText}
                     </Link>

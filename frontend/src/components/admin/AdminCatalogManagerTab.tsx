@@ -12,6 +12,7 @@ interface AdminCatalogManagerTabProps {
   token: string;
   categories: Category[];
   totalProductsCount: number;
+  initialSubTab?: "products" | "categories";
   onRefresh: () => Promise<void>;
 }
 
@@ -29,9 +30,14 @@ export function AdminCatalogManagerTab({
   token,
   categories,
   totalProductsCount,
+  initialSubTab = "products",
   onRefresh,
 }: AdminCatalogManagerTabProps) {
-  const [subTab, setSubTab] = useState<"products" | "categories">("products");
+  const [subTab, setSubTab] = useState<"products" | "categories">(initialSubTab);
+
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
