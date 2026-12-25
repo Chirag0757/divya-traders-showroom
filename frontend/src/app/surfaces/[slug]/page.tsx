@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, CheckCircle2, Compass } from "lucide-react";
 import { fetchSurfaceDetail } from "@/lib/server-api";
-import { ProductCard } from "@/components/ProductCard";
+import { SurfaceProductsClient } from "@/components/SurfaceProductsClient";
 import { SurfaceVisualizerClient } from "@/components/SurfaceVisualizerClient";
 import { BackButton } from "@/components/BackButton";
 
@@ -17,7 +17,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const data = await fetchSurfaceDetail(slug);
+    const data = await fetchSurfaceDetail(slug, 1, 10);
     return {
       title: `${data.surface.name} Tile Solutions`,
       description: data.surface.tagline,
@@ -29,31 +29,37 @@ export async function generateMetadata({
 
 export default async function SurfaceDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
   const { slug } = await params;
+  const { page } = await searchParams;
+  const initialPageNum = Math.max(1, Number.parseInt(page || "1", 10) || 1);
+
   let data;
   try {
-    data = await fetchSurfaceDetail(slug);
+    data = await fetchSurfaceDetail(slug, initialPageNum, 10);
   } catch {
     notFound();
   }
 
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
-      <section className="relative bg-navy-950 text-white py-16 overflow-hidden border-b border-navy-800">
+      <section className="relative light-hero-band py-16 overflow-hidden">
         <img
           src={data.surface.imageUrl}
           alt={data.surface.name}
-          className="absolute inset-0 w-full h-full object-cover opacity-25"
+          className="absolute inset-0 w-full h-full object-cover opacity-15"
         />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#fbf9f5]/95 via-[#f4eee5]/88 to-[#ece3d5]/70" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-3 mb-5">
             <BackButton fallbackHref="/surfaces" variant="light" />
             <Link
               href="/surfaces"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gold-400 hover:text-gold-300"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-gold-600 hover:text-navy-950"
             >
               <ArrowLeft className="w-4 h-4" />
               All Surface Applications
@@ -61,25 +67,25 @@ export default async function SurfaceDetailPage({
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
             <div className="lg:col-span-7">
-              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-400">
+              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
                 <Compass className="w-4 h-4" />
                 Surface Specification
               </span>
-              <h1 className="font-display text-4xl sm:text-5xl font-semibold mt-2">
+              <h1 className="font-display text-4xl sm:text-5xl font-semibold text-navy-950 mt-2">
                 {data.surface.name} Surfaces
               </h1>
-              <p className="mt-3 text-stone-200 leading-relaxed max-w-2xl">
+              <p className="mt-3 text-slate-600 leading-relaxed max-w-2xl">
                 {data.surface.description}
               </p>
             </div>
-            <div className="lg:col-span-5 bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/15 space-y-2.5">
-              <h2 className="text-xs font-bold uppercase tracking-widest text-gold-400">
+            <div className="lg:col-span-5 bg-white/85 backdrop-blur-md rounded-2xl p-5 border border-stone-200 shadow-xs space-y-2.5">
+              <h2 className="text-xs font-bold uppercase tracking-widest text-gold-600">
                 Recommended Technical Standards
               </h2>
               <ul className="space-y-2">
                 {data.surface.recommendedSpecs.map((spec) => (
-                  <li key={spec} className="flex items-center gap-2 text-sm text-stone-100">
-                    <CheckCircle2 className="w-4 h-4 text-gold-400 shrink-0" />
+                  <li key={spec} className="flex items-center gap-2 text-sm text-navy-900">
+                    <CheckCircle2 className="w-4 h-4 text-gold-600 shrink-0" />
                     <span>{spec}</span>
                   </li>
                 ))}
@@ -114,8 +120,8 @@ export default async function SurfaceDetailPage({
           </div>
         )}
 
-        {/* Interactive 360° Room Preview for this Surface */}
-        {data.products.length > 0 && (
+        {/* Interactive 360° Room Preview for this Surface (using current page tiles) */}
+        {data.products.items.length > 0 && (
           <div className="space-y-4">
             <div>
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
@@ -126,24 +132,18 @@ export default async function SurfaceDetailPage({
               </h2>
             </div>
             <SurfaceVisualizerClient
-              products={data.products}
+              products={data.products.items}
               scene360Id={data.surface.scene360Id}
               surfaceSlug={slug}
             />
           </div>
         )}
 
-        {/* Matching Tile Products */}
-        <div>
-          <h2 className="font-display text-3xl font-semibold text-navy-950 mb-6">
-            Curated Tiles for {data.surface.name} Applications
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
-            {data.products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        </div>
+        {/* Server-Side Paginated Matching Tile Products (10 per page) */}
+        <SurfaceProductsClient
+          surfaceName={data.surface.name}
+          initialPage={data.products}
+        />
       </section>
     </div>
   );

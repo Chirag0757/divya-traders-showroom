@@ -16,7 +16,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const data = await fetchCategoryDetail(slug);
+    const data = await fetchCategoryDetail(slug, 1, 15);
     return {
       title: data.category.name,
       description: data.category.description,
@@ -28,31 +28,37 @@ export async function generateMetadata({
 
 export default async function CategoryDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
   const { slug } = await params;
+  const { page } = await searchParams;
+  const initialPageNum = Math.max(1, Number.parseInt(page || "1", 10) || 1);
+
   let data;
   try {
-    data = await fetchCategoryDetail(slug);
+    data = await fetchCategoryDetail(slug, initialPageNum, 15);
   } catch {
     notFound();
   }
 
   return (
     <div className="bg-stone-50 min-h-screen">
-      <section className="relative bg-navy-950 text-white py-16 overflow-hidden border-b border-navy-800">
+      <section className="relative light-hero-band py-16 overflow-hidden">
         <img
           src={data.category.imageUrl}
           alt={data.category.name}
-          className="absolute inset-0 w-full h-full object-cover opacity-20"
+          className="absolute inset-0 w-full h-full object-cover opacity-15"
         />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#fbf9f5]/95 via-[#f4eee5]/88 to-[#ece3d5]/70" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-3 mb-5">
             <BackButton fallbackHref="/collections" variant="light" />
             <Link
               href="/collections"
-              className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-gold-400/40 bg-white/5 text-xs font-semibold uppercase tracking-wider text-gold-400"
+              className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-stone-300 bg-white/85 text-xs font-semibold uppercase tracking-wider text-gold-600"
             >
               <ArrowLeft className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-1" />
               <span>All Collections</span>
@@ -60,17 +66,17 @@ export default async function CategoryDetailPage({
           </div>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
-              <h1 className="font-display text-4xl sm:text-5xl font-semibold">
+              <h1 className="font-display text-4xl sm:text-5xl font-semibold text-navy-950">
                 {data.category.name}
               </h1>
-              <p className="mt-3 text-stone-200 leading-relaxed">
+              <p className="mt-3 text-slate-600 leading-relaxed">
                 {data.category.description}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/15 text-sm">
-                <Layers className="w-4 h-4 text-gold-400" />
-                <span>{data.products.length} Active Designs</span>
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/90 border border-stone-200 text-sm text-navy-900 shadow-xs">
+                <Layers className="w-4 h-4 text-gold-600" />
+                <span>{data.products.totalRecords} Active Designs</span>
               </div>
               <Link
                 href={`/catalog?category=${data.category.slug}`}
@@ -86,8 +92,11 @@ export default async function CategoryDetailPage({
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <CollectionProductsClient
+          categorySlug={data.category.slug}
           categoryName={data.category.name}
-          products={data.products}
+          initialPage={data.products}
+          availableFinishes={data.availableFinishes}
+          availableApplications={data.availableApplications}
         />
       </section>
     </div>

@@ -82,7 +82,7 @@ export function AdminModal({
           <button
             type="submit"
             disabled={submitting}
-            className="px-5 py-2.5 rounded-lg bg-navy-900 text-white text-xs font-bold uppercase tracking-wider hover:bg-navy-800 disabled:opacity-50 transition-colors"
+            className="btn-showroom btn-showroom-gold px-5 py-2.5 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400 disabled:opacity-50 transition-colors"
           >
             {submitLabel}
           </button>

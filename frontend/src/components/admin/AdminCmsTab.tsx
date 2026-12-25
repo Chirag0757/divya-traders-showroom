@@ -16,6 +16,7 @@ import type {
 import { apiFetch } from "@/lib/api";
 import { AdminModal } from "./AdminModal";
 import { AdminPaginationBar } from "./AdminPaginationBar";
+import { CustomSelect } from "@/components/CustomSelect";
 
 type CmsSection =
   | "banners"
@@ -65,7 +66,9 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
   const [editingBanner, setEditingBanner] = useState<Partial<HeroBanner> | null>(null);
   const [editingAchievement, setEditingAchievement] = useState<Partial<AchievementStat> | null>(null);
   const [editingFeature, setEditingFeature] = useState<Partial<TileFeature> | null>(null);
-  const [editingSurface, setEditingSurface] = useState<SurfaceApplication | null>(null);
+  const [editingSurface, setEditingSurface] = useState<
+    (Partial<SurfaceApplication> & { specsCsv?: string }) | null
+  >(null);
   const [editingCatalog, setEditingCatalog] = useState<Partial<CatalogDocument> | null>(null);
   const [editingService, setEditingService] = useState<
     (Partial<PacardService> & { deliverablesCsv?: string }) | null
@@ -175,8 +178,15 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
         throw new Error(body.message || "Upload failed");
       }
       const data = await res.json();
-      cb(data.data?.url ?? data.url);
-      setMsg("Uploaded asset successfully.");
+      const payload = data.data ?? data;
+      cb(payload.url);
+      if (payload.originalBytes && payload.compressedBytes && payload.compressedBytes < payload.originalBytes) {
+        const origKb = (payload.originalBytes / 1024).toFixed(0);
+        const compKb = (payload.compressedBytes / 1024).toFixed(0);
+        setMsg(`Uploaded & compressed (${origKb} KB → ${compKb} KB, -${payload.savedPercent}%).`);
+      } else {
+        setMsg("Uploaded asset successfully.");
+      }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Upload failed.");
     } finally {
@@ -327,6 +337,29 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase"
               >
                 <Plus className="w-4 h-4" /> Add Feature
+              </button>
+            )}
+            {section === "surfaces" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setErr(null);
+                  setMsg(null);
+                  setEditingSurface({
+                    name: "",
+                    slug: "",
+                    tagline: "",
+                    description: "",
+                    imageUrl: "/images/surface-floor-lobby.jpg",
+                    scene360Id: "living-room",
+                    specsCsv: "",
+                    displayOrder: surfacesPaged.totalRecords + 1,
+                    isActive: true,
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase hover:bg-gold-400 transition-colors"
+              >
+                <Plus className="w-4 h-4" /> Add Surface
               </button>
             )}
             {section === "catalogs" && (
@@ -493,19 +526,85 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {surfacesPaged.items.map((s) => (
                 <div key={s.id} className="bg-stone-50/50 rounded-xl border border-stone-200 overflow-hidden flex">
-                  <img src={s.imageUrl} alt={s.name} className="w-32 object-cover shrink-0" />
-                  <div className="p-4 flex-1 space-y-2">
-                    <h4 className="font-display text-2xl font-semibold text-navy-950">{s.name}</h4>
-                    <p className="text-xs text-slate-600 line-clamp-2">{s.tagline}</p>
-                    <div className="flex items-center justify-between pt-2 text-xs">
+                  <img
+                    src={s.imageUrl}
+                    alt={s.name}
+                    onError={(e) => {
+                      e.currentTarget.style.visibility = "hidden";
+                    }}
+                    className="w-32 object-cover bg-stone-100 shrink-0"
+                  />
+                  <div className="p-4 flex-1 flex flex-col justify-between space-y-2">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="font-display text-2xl font-semibold text-navy-950">{s.name}</h4>
+                        <button
+                          type="button"
+                          title={s.isActive ? "Visible on website — click to hide" : "Hidden from website — click to show"}
+                          onClick={() => {
+                            const payload = {
+                              name: s.name,
+                              slug: s.slug,
+                              tagline: s.tagline,
+                              description: s.description,
+                              imageUrl: s.imageUrl,
+                              recommendedSpecs: s.recommendedSpecs || [],
+                              scene360Id: s.scene360Id || "living-room",
+                              displayOrder: s.displayOrder,
+                              isActive: !s.isActive,
+                            };
+                            runAction(
+                              () =>
+                                apiFetch(`/api/showroom/surfaces/${s.id}`, {
+                                  method: "PUT",
+                                  headers: authHeaders,
+                                  body: JSON.stringify(payload),
+                                }),
+                              s.isActive ? `Surface "${s.name}" hidden from website.` : `Surface "${s.name}" is now visible on website.`
+                            ).catch(() => {});
+                          }}
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ${
+                            s.isActive
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                              : "bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100"
+                          }`}
+                        >
+                          {s.isActive ? "Active" : "Hidden · Show"}
+                        </button>
+                      </div>
+                      <p className="text-xs text-slate-600 line-clamp-2">{s.tagline}</p>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-stone-200 text-xs">
                       <span className="font-mono text-slate-500">360° Scene: {s.scene360Id}</span>
-                      <button
-                        type="button"
-                        onClick={() => { setErr(null); setMsg(null); setEditingSurface(s); }}
-                        className="inline-flex items-center gap-1 text-navy-900 font-semibold"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" /> Edit
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setErr(null);
+                            setMsg(null);
+                            setEditingSurface({
+                              ...s,
+                              specsCsv: (s.recommendedSpecs || []).join(", "),
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 text-navy-900 font-semibold hover:text-gold-600"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!confirm(`Delete surface "${s.name}"?`)) return;
+                            runAction(
+                              () => apiFetch(`/api/showroom/surfaces/${s.id}`, { method: "DELETE", headers: authHeaders }),
+                              `Surface "${s.name}" deleted.`
+                            ).catch(() => {});
+                          }}
+                          className="inline-flex items-center gap-1 text-red-600 font-semibold hover:text-red-700"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Delete
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -516,30 +615,50 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
           {section === "catalogs" && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {catalogsPaged.items.map((c) => (
-                <div key={c.id} className="bg-stone-50/50 p-5 rounded-xl border border-stone-200 space-y-2">
-                  <span className="text-[10px] font-bold uppercase text-gold-600">{c.edition}</span>
-                  <h4 className="font-display text-xl font-semibold text-navy-950">{c.title}</h4>
-                  <p className="text-xs text-slate-600 line-clamp-2">{c.description}</p>
-                  <div className="flex justify-between pt-3 border-t border-stone-200 text-xs">
-                    <a href={`/api/catalogs/${c.id}/download`} target="_blank" rel="noreferrer" className="text-gold-600 font-semibold">
-                      Test PDF
-                    </a>
-                    <div className="space-x-2">
-                      <button type="button" onClick={() => { setErr(null); setMsg(null); setEditingCatalog(c); }} className="text-navy-900 font-semibold">
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          runAction(
-                            () => apiFetch(`/api/catalogs/${c.id}`, { method: "DELETE", headers: authHeaders }),
-                            "Catalog removed."
-                          ).catch(() => {})
-                        }
-                        className="text-red-600 font-semibold"
-                      >
-                        Delete
-                      </button>
+                <div key={c.id} className="bg-stone-50/50 rounded-xl border border-stone-200 overflow-hidden flex flex-col">
+                  <div className="h-36 bg-stone-100 border-b border-stone-200 overflow-hidden shrink-0">
+                    {c.coverImageUrl ? (
+                      <img
+                        src={c.coverImageUrl}
+                        alt={c.title}
+                        onError={(e) => {
+                          e.currentTarget.style.visibility = "hidden";
+                        }}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
+                        No cover image
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
+                    <div className="space-y-1.5">
+                      <span className="text-[10px] font-bold uppercase text-gold-600">{c.edition}</span>
+                      <h4 className="font-display text-xl font-semibold text-navy-950">{c.title}</h4>
+                      <p className="text-xs text-slate-600 line-clamp-2">{c.description}</p>
+                    </div>
+                    <div className="flex justify-between pt-3 border-t border-stone-200 text-xs">
+                      <a href={`/api/catalogs/${c.id}/download`} target="_blank" rel="noreferrer" className="text-gold-600 font-semibold">
+                        Test PDF
+                      </a>
+                      <div className="space-x-2">
+                        <button type="button" onClick={() => { setErr(null); setMsg(null); setEditingCatalog(c); }} className="text-navy-900 font-semibold">
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            runAction(
+                              () => apiFetch(`/api/catalogs/${c.id}`, { method: "DELETE", headers: authHeaders }),
+                              "Catalog removed."
+                            ).catch(() => {})
+                          }
+                          className="text-red-600 font-semibold"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -550,17 +669,35 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
           {section === "services" && (
             <div className="space-y-3">
               {servicesPaged.items.map((s) => (
-                <div key={s.id} className="bg-stone-50/50 p-5 rounded-xl border border-stone-200 flex items-center justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs text-slate-500">{s.serviceCode}</span>
-                      <span className="text-xs font-semibold text-gold-600">{s.serviceType}</span>
-                      <span className={`text-[11px] font-semibold ${s.isActive ? "text-emerald-700" : "text-slate-400"}`}>
-                        {s.isActive ? "Active" : "Inactive"}
-                      </span>
+                <div key={s.id} className="bg-stone-50/50 p-4 rounded-xl border border-stone-200 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-4 min-w-0 flex-1">
+                    <div className="w-28 h-20 rounded-lg overflow-hidden bg-stone-100 border border-stone-200 shrink-0">
+                      {s.imageUrl ? (
+                        <img
+                          src={s.imageUrl}
+                          alt={s.title}
+                          onError={(e) => {
+                            e.currentTarget.style.visibility = "hidden";
+                          }}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[10px] font-medium text-slate-400">
+                          No image
+                        </div>
+                      )}
                     </div>
-                    <h4 className="font-display text-xl font-semibold text-navy-950">{s.title}</h4>
-                    <p className="text-xs text-slate-600">{s.summary}</p>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs text-slate-500">{s.serviceCode}</span>
+                        <span className="text-xs font-semibold text-gold-600">{s.serviceType}</span>
+                        <span className={`text-[11px] font-semibold ${s.isActive ? "text-emerald-700" : "text-slate-400"}`}>
+                          {s.isActive ? "Active" : "Inactive"}
+                        </span>
+                      </div>
+                      <h4 className="font-display text-xl font-semibold text-navy-950 truncate">{s.title}</h4>
+                      <p className="text-xs text-slate-600 line-clamp-2">{s.summary}</p>
+                    </div>
                   </div>
                   <div className="flex gap-2 shrink-0">
                     <button
@@ -846,26 +983,46 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
         </AdminModal>
       )}
 
-      {/* SURFACE MODAL */}
+      {/* SURFACE MODAL (Create & Edit) */}
       {editingSurface && (
         <AdminModal
-          title={`Edit Surface: ${editingSurface.name}`}
+          title={editingSurface.id ? `Edit Surface: ${editingSurface.name}` : "Add New Surface"}
           onClose={() => setEditingSurface(null)}
           onSubmit={(e) => {
             e.preventDefault();
+            const payload = {
+              name: editingSurface.name || "",
+              slug: editingSurface.slug || null,
+              tagline: editingSurface.tagline || "",
+              description: editingSurface.description || "",
+              imageUrl: editingSurface.imageUrl || "/images/surface-floor-lobby.jpg",
+              recommendedSpecs: (editingSurface.specsCsv || "")
+                .split(",")
+                .map((x) => x.trim())
+                .filter(Boolean),
+              scene360Id: editingSurface.scene360Id || "living-room",
+              displayOrder: Number(editingSurface.displayOrder ?? 1),
+              isActive: editingSurface.isActive ?? true,
+            };
             runAction(
               () =>
-                apiFetch(`/api/showroom/surfaces/${editingSurface.id}`, {
-                  method: "PUT",
-                  headers: authHeaders,
-                  body: JSON.stringify(editingSurface),
-                }),
-              "Surface updated."
+                editingSurface.id
+                  ? apiFetch(`/api/showroom/surfaces/${editingSurface.id}`, {
+                      method: "PUT",
+                      headers: authHeaders,
+                      body: JSON.stringify(payload),
+                    })
+                  : apiFetch("/api/showroom/surfaces", {
+                      method: "POST",
+                      headers: authHeaders,
+                      body: JSON.stringify(payload),
+                    }),
+              editingSurface.id ? "Surface updated." : "Surface created."
             )
               .then(() => setEditingSurface(null))
               .catch(() => {});
           }}
-          submitLabel="Save Surface"
+          submitLabel={editingSurface.id ? "Save Surface" : "Create Surface"}
           maxWidthClass="max-w-4xl"
           error={err}
           notice={msg}
@@ -874,15 +1031,69 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-semibold text-navy-900 mb-1">Surface Name *</label>
-              <input required value={editingSurface.name} onChange={(e) => setEditingSurface({ ...editingSurface, name: e.target.value })} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+              <input
+                required
+                value={editingSurface.name || ""}
+                onChange={(e) => setEditingSurface({ ...editingSurface, name: e.target.value })}
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg"
+              />
             </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Slug (optional)</label>
+              <input
+                value={editingSurface.slug || ""}
+                onChange={(e) => setEditingSurface({ ...editingSurface, slug: e.target.value })}
+                placeholder="auto-generated"
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">360° Scene</label>
+              <CustomSelect
+                ariaLabel="360° Scene"
+                value={editingSurface.scene360Id || "living-room"}
+                onChange={(val) => setEditingSurface({ ...editingSurface, scene360Id: val })}
+                options={[
+                  { value: "living-room", label: "Living Room" },
+                  { value: "hall", label: "Grand Hall" },
+                  { value: "kitchen", label: "Kitchen & Island" },
+                  { value: "bathroom", label: "Spa Bathroom" },
+                  { value: "terrace", label: "Outdoor Terrace" },
+                  { value: "garden", label: "Garden Courtyard" },
+                  { value: "bedroom", label: "Master Bedroom" },
+                ]}
+                className="w-full"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-semibold text-navy-900 mb-1">Tagline *</label>
-              <input required value={editingSurface.tagline} onChange={(e) => setEditingSurface({ ...editingSurface, tagline: e.target.value })} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+              <input
+                required
+                value={editingSurface.tagline || ""}
+                onChange={(e) => setEditingSurface({ ...editingSurface, tagline: e.target.value })}
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg"
+              />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-navy-900 mb-1">360° Scene ID</label>
-              <input value={editingSurface.scene360Id} onChange={(e) => setEditingSurface({ ...editingSurface, scene360Id: e.target.value })} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg font-mono" />
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Recommended Specs (comma-separated)</label>
+              <input
+                value={editingSurface.specsCsv || ""}
+                onChange={(e) => setEditingSurface({ ...editingSurface, specsCsv: e.target.value })}
+                placeholder="e.g. R11 Anti-Slip, 20mm Body"
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Display Order</label>
+              <input
+                type="number"
+                value={editingSurface.displayOrder ?? 1}
+                onChange={(e) => setEditingSurface({ ...editingSurface, displayOrder: Number(e.target.value) })}
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg"
+              />
             </div>
           </div>
 
@@ -891,7 +1102,7 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
               <label className="block text-xs font-semibold text-navy-900 mb-1">Image URL or Upload</label>
               <div className="flex gap-2">
                 <input
-                  value={editingSurface.imageUrl}
+                  value={editingSurface.imageUrl || ""}
                   disabled
                   readOnly
                   className="flex-1 px-3 py-2 text-sm border border-stone-300 rounded-lg bg-stone-100 text-slate-600 cursor-not-allowed"
@@ -911,14 +1122,25 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
                 </label>
               </div>
             </div>
-            <label className="flex items-center gap-2 text-sm font-medium pb-2">
-              <input type="checkbox" checked={editingSurface.isActive} onChange={(e) => setEditingSurface({ ...editingSurface, isActive: e.target.checked })} /> Active
+            <label className="flex items-center gap-2 text-sm font-medium pb-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(editingSurface.isActive)}
+                onChange={(e) => setEditingSurface({ ...editingSurface, isActive: e.target.checked })}
+                className="w-4 h-4 accent-navy-900 rounded"
+              />{" "}
+              Active (Visible on Website)
             </label>
           </div>
 
           <div className="pt-2 border-t border-stone-100">
             <label className="block text-xs font-semibold text-navy-900 mb-1">Description</label>
-            <textarea rows={3} value={editingSurface.description} onChange={(e) => setEditingSurface({ ...editingSurface, description: e.target.value })} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
+            <textarea
+              rows={3}
+              value={editingSurface.description || ""}
+              onChange={(e) => setEditingSurface({ ...editingSurface, description: e.target.value })}
+              className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg"
+            />
           </div>
         </AdminModal>
       )}
@@ -978,6 +1200,57 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
             <div className="md:col-span-2">
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Cover Image URL or Upload</label>
+              <div className="flex items-center gap-2">
+                {editingCatalog.coverImageUrl && (
+                  <img
+                    src={editingCatalog.coverImageUrl}
+                    alt={editingCatalog.title || "Catalog cover preview"}
+                    onError={(e) => {
+                      e.currentTarget.style.visibility = "hidden";
+                    }}
+                    className="w-12 h-10 rounded-lg object-cover border border-stone-200 bg-stone-100 shrink-0"
+                  />
+                )}
+                <input
+                  value={editingCatalog.coverImageUrl || ""}
+                  disabled
+                  readOnly
+                  placeholder="No cover image uploaded"
+                  className="flex-1 min-w-0 px-3 py-2 text-sm border border-stone-300 rounded-lg bg-stone-100 text-slate-600 cursor-not-allowed"
+                />
+                <label className="px-3.5 py-2 bg-stone-100 border border-stone-300 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 hover:bg-stone-200 shrink-0">
+                  <Upload className="w-3.5 h-3.5" /> {uploading ? "Uploading..." : "Upload Image"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        uploadAsset(f, "catalogs", (u) =>
+                          setEditingCatalog((prev) => (prev ? { ...prev, coverImageUrl: u } : prev))
+                        );
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-sm font-medium pb-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(editingCatalog.isActive)}
+                onChange={(e) => setEditingCatalog({ ...editingCatalog, isActive: e.target.checked })}
+                className="w-4 h-4 accent-navy-900 rounded"
+              />{" "}
+              Active (Visible on Website)
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4">
+            <div>
               <label className="block text-xs font-semibold text-navy-900 mb-1">PDF URL or Upload (blank = auto-generated PDF)</label>
               <div className="flex gap-2">
                 <input
@@ -985,7 +1258,7 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
                   disabled
                   readOnly
                   placeholder="Auto-generated PDF"
-                  className="flex-1 px-3 py-2 text-sm border border-stone-300 rounded-lg bg-stone-100 text-slate-600 cursor-not-allowed"
+                  className="flex-1 min-w-0 px-3 py-2 text-sm border border-stone-300 rounded-lg bg-stone-100 text-slate-600 cursor-not-allowed"
                 />
                 <label className="px-3.5 py-2 bg-stone-100 border border-stone-300 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 hover:bg-stone-200 shrink-0">
                   <Upload className="w-3.5 h-3.5" /> {uploading ? "Uploading..." : "Upload PDF"}
@@ -995,16 +1268,19 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
-                      if (f) uploadAsset(f, "catalogs", (u) => setEditingCatalog({ ...editingCatalog, fileUrl: u, fileSizeLabel: "Uploaded PDF" }));
+                      if (f) {
+                        uploadAsset(f, "catalogs", (u) =>
+                          setEditingCatalog((prev) =>
+                            prev ? { ...prev, fileUrl: u, fileSizeLabel: "Uploaded PDF" } : prev
+                          )
+                        );
+                      }
                       e.target.value = "";
                     }}
                   />
                 </label>
               </div>
             </div>
-            <label className="flex items-center gap-2 text-sm font-medium pb-2">
-              <input type="checkbox" checked={Boolean(editingCatalog.isActive)} onChange={(e) => setEditingCatalog({ ...editingCatalog, isActive: e.target.checked })} /> Active
-            </label>
           </div>
 
           <div className="pt-2 border-t border-stone-100">
@@ -1064,16 +1340,70 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-navy-900 mb-1">Deliverables (comma-separated)</label>
               <input value={editingService.deliverablesCsv || ""} onChange={(e) => setEditingService({ ...editingService, deliverablesCsv: e.target.value })} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
             </div>
-            <div className="flex items-center gap-4 pb-2">
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <input type="checkbox" checked={Boolean(editingService.isActive)} onChange={(e) => setEditingService({ ...editingService, isActive: e.target.checked })} /> Active
-              </label>
+            <div>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Display Order</label>
+              <input
+                type="number"
+                value={editingService.displayOrder ?? 1}
+                onChange={(e) => setEditingService({ ...editingService, displayOrder: Number(e.target.value) })}
+                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg"
+              />
             </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div className="md:col-span-2">
+              <label className="block text-xs font-semibold text-navy-900 mb-1">Service Image URL or Upload</label>
+              <div className="flex items-center gap-2">
+                {editingService.imageUrl && (
+                  <img
+                    src={editingService.imageUrl}
+                    alt={editingService.title || "Service preview"}
+                    onError={(e) => {
+                      e.currentTarget.style.visibility = "hidden";
+                    }}
+                    className="w-12 h-10 rounded-lg object-cover border border-stone-200 bg-stone-100 shrink-0"
+                  />
+                )}
+                <input
+                  value={editingService.imageUrl || ""}
+                  disabled
+                  readOnly
+                  className="flex-1 min-w-0 px-3 py-2 text-sm border border-stone-300 rounded-lg bg-stone-100 text-slate-600 cursor-not-allowed"
+                />
+                <label className="px-3.5 py-2 bg-stone-100 border border-stone-300 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 hover:bg-stone-200 shrink-0">
+                  <Upload className="w-3.5 h-3.5" /> {uploading ? "Uploading..." : "Upload"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) {
+                        uploadAsset(f, "services", (u) =>
+                          setEditingService((prev) => (prev ? { ...prev, imageUrl: u } : prev))
+                        );
+                      }
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-sm font-medium pb-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(editingService.isActive)}
+                onChange={(e) => setEditingService({ ...editingService, isActive: e.target.checked })}
+                className="w-4 h-4 accent-navy-900 rounded"
+              />{" "}
+              Active (Visible on Website)
+            </label>
           </div>
 
           {/* Bottom Row: Short Summary | Full Description (2 fields in 1 row) */}
@@ -1129,6 +1459,174 @@ export function AdminCmsTab({ token, onRefresh }: AdminCmsTabProps) {
               <input value={editingBlock.subtitle} onChange={(e) => setEditingBlock({ ...editingBlock, subtitle: e.target.value })} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg" />
             </div>
           </div>
+
+          {editingBlock.contentKey === "company-intro" && (() => {
+            let parsedObj: Record<string, unknown> = {};
+            let validJson = true;
+            try {
+              parsedObj = JSON.parse(editingBlock.contentJson || "{}");
+            } catch {
+              validJson = false;
+            }
+            const rawImages = Array.isArray(parsedObj.images)
+              ? (parsedObj.images as Array<{ url?: string; alt?: string }>)
+              : [];
+
+            const updateIntroImages = (nextImages: Array<{ url: string; alt: string }>) => {
+              setEditingBlock((prev) => {
+                if (!prev) return prev;
+                try {
+                  const current = JSON.parse(prev.contentJson || "{}");
+                  return {
+                    ...prev,
+                    contentJson: JSON.stringify({ ...current, images: nextImages }, null, 2),
+                  };
+                } catch {
+                  return prev;
+                }
+              });
+            };
+
+            const normalized = rawImages.map((img) => ({
+              url: typeof img?.url === "string" ? img.url : "",
+              alt: typeof img?.alt === "string" ? img.alt : "",
+            }));
+
+            return (
+              <div className="pt-3 border-t border-stone-200 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-navy-900">
+                      Showcase Images (Home Page Intro)
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      Upload images directly — they compress automatically and update the Content JSON below.
+                    </p>
+                  </div>
+                  {validJson && (
+                    <button
+                      type="button"
+                      onClick={() => updateIntroImages([...normalized, { url: "", alt: "" }])}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-stone-100 border border-stone-300 text-xs font-semibold text-navy-900 hover:bg-stone-200 shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add Image
+                    </button>
+                  )}
+                </div>
+
+                {!validJson ? (
+                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    Fix JSON syntax below to manage showcase image uploads.
+                  </p>
+                ) : normalized.length === 0 ? (
+                  <p className="text-xs text-slate-500 bg-stone-50 border border-stone-200 rounded-lg px-3 py-3">
+                    No showcase images configured. Click &ldquo;Add Image&rdquo; to upload one.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {normalized.map((img, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3 rounded-xl bg-stone-50 border border-stone-200 flex flex-col sm:flex-row sm:items-center gap-3"
+                      >
+                        <div className="w-16 h-16 rounded-lg overflow-hidden bg-stone-100 border border-stone-200 shrink-0">
+                          {img.url ? (
+                            <img
+                              src={img.url}
+                              alt={img.alt || `Showcase image ${idx + 1}`}
+                              onError={(e) => {
+                                e.currentTarget.style.visibility = "hidden";
+                              }}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-[10px] text-slate-400">
+                              Empty
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex-1 min-w-0 grid grid-cols-1 md:grid-cols-3 gap-2">
+                          <input
+                            value={img.url}
+                            disabled
+                            readOnly
+                            placeholder="Upload an image..."
+                            className="md:col-span-2 px-3 py-2 text-xs border border-stone-300 rounded-lg bg-stone-100 text-slate-600 cursor-not-allowed"
+                          />
+                          <input
+                            value={img.alt}
+                            onChange={(e) => {
+                              const next = normalized.map((item, i) =>
+                                i === idx ? { ...item, alt: e.target.value } : item
+                              );
+                              updateIntroImages(next);
+                            }}
+                            placeholder="Alt label (e.g. Floor)"
+                            className="px-3 py-2 text-xs border border-stone-300 rounded-lg bg-white"
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <label className="px-3 py-2 bg-white border border-stone-300 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 hover:bg-stone-100">
+                            <Upload className="w-3.5 h-3.5" /> {uploading ? "Uploading..." : "Upload"}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f) {
+                                  uploadAsset(f, "content", (u) => {
+                                    setEditingBlock((prev) => {
+                                      if (!prev) return prev;
+                                      try {
+                                        const current = JSON.parse(prev.contentJson || "{}");
+                                        const imgs = Array.isArray(current.images)
+                                          ? [...current.images]
+                                          : [];
+                                        while (imgs.length <= idx) imgs.push({ url: "", alt: "" });
+                                        imgs[idx] = {
+                                          url: u,
+                                          alt:
+                                            typeof imgs[idx]?.alt === "string"
+                                              ? imgs[idx].alt
+                                              : "",
+                                        };
+                                        return {
+                                          ...prev,
+                                          contentJson: JSON.stringify(
+                                            { ...current, images: imgs },
+                                            null,
+                                            2
+                                          ),
+                                        };
+                                      } catch {
+                                        return prev;
+                                      }
+                                    });
+                                  });
+                                }
+                                e.target.value = "";
+                              }}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            title="Remove image"
+                            onClick={() => updateIntroImages(normalized.filter((_, i) => i !== idx))}
+                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg border border-transparent hover:border-red-200"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <div className="pt-2 border-t border-stone-100">
             <label className="block text-xs font-semibold text-navy-900 mb-1">Content JSON</label>

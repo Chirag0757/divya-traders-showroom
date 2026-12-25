@@ -678,7 +678,30 @@ public static class DbSeeder
                             "Single-lot shade and caliber verification on every work order",
                             "Dedicated PACARD architectural advisory and physical sample dispatch",
                             "ISO 10545 certified water absorption, abrasion, and slip ratings"
+                        },
+                        primaryText = "Discover Our Heritage",
+                        primaryLink = "/about",
+                        secondaryText = "Download Catalog",
+                        secondaryLink = "/resources/catalog",
+                        images = new[]
+                        {
+                            new { url = "/images/surface-floor-lobby.jpg", alt = "Floor" },
+                            new { url = "/images/surface-wall-bath.jpg", alt = "Wall" }
                         }
+                    })
+                },
+                new SiteContentBlock
+                {
+                    ContentKey = "home-pacard-banner",
+                    Title = "Beyond Tiles: Specification, Sample Lab & Work-Order Precision",
+                    Subtitle = "PACARD Services",
+                    ContentJson = DivyaTraders.Application.Common.Helpers.JsonMappingHelper.Serialize(new
+                    {
+                        description = "Explore {count} specialized PACARD services—from BOQ calculation and custom waterjet profiling to single-lot commercial traceability and pre-installation site audits.",
+                        primaryText = "Explore PACARD Services",
+                        primaryLink = "/services",
+                        secondaryText = "Contact Trade Desk",
+                        secondaryLink = "/contact"
                     })
                 },
                 new SiteContentBlock
@@ -689,13 +712,27 @@ public static class DbSeeder
                     ContentJson = DivyaTraders.Application.Common.Helpers.JsonMappingHelper.Serialize(new
                     {
                         story = "Founded with a commitment to material integrity and reliable partner fulfillment, Divya Traders has grown into a premier architectural tile and surface curator serving discerning homeowners, interior designers, and national commercial accounts.",
+                        visionLabel = "Our Vision",
+                        visionTitle = "Visualizing Surfaces With Clarity",
                         vision = "To make world-class architectural surfaces effortless to discover, visualize in 360°, and specify with total confidence in quality and delivery.",
+                        missionLabel = "Our Mission",
+                        missionTitle = "Precision Supply & Lot Integrity",
                         mission = "Delivering batch-verified porcelain, timber-look, and sculptural wall collections backed by transparent technical specifications, responsive sample logistics, and disciplined work-order execution.",
+                        pillarsHeading = "Why Architects & Commercial Buyers Choose Divya Traders",
                         pillars = new[]
                         {
                             new { title = "Verified Quality & Lot Traceability", desc = "Every carton is tracked by SKU, lot, shade, and caliber to guarantee uniform tone across expansive floorplates." },
                             new { title = "Design-First Curation", desc = "Over 480 contemporary textures spanning Calacatta marbles, European oaks, volcanic basalts, and 3D fluted ceramics." },
                             new { title = "PACARD Project Partnership", desc = "Dedicated technical advisory from concept moodboard and 360° room simulation through final site delivery." }
+                        },
+                        cta = new
+                        {
+                            title = "Ready to specify tiles for your upcoming space?",
+                            description = "Browse collections or request physical samples directly from any product page.",
+                            primaryText = "Explore Collections",
+                            primaryLink = "/collections",
+                            secondaryText = "Contact Us",
+                            secondaryLink = "/contact"
                         }
                     })
                 },
@@ -713,12 +750,17 @@ public static class DbSeeder
                             new { category = "Commercial High-Traffic Floors (PEI V)", duration = "10 Years Commercial Warranty", coverage = "Covers structural integrity and wear layer retention in hospitality, office, and retail lobbies." },
                             new { category = "Outdoor 20mm Stone Pavers", duration = "15 Years Frost & Weather Warranty", coverage = "Guarantees freeze-thaw stability, UV color fastness, and zero efflorescence." }
                         },
+                        claimsHeading = "Verification & Claims Procedure",
                         claimsProcess = new[]
                         {
                             "Retain carton lot labels, caliber stamps, and your Divya Traders invoice / PO reference.",
                             "Inspect tiles for shade consistency and surface condition prior to adhesive setting (installation constitutes acceptance of visual appearance).",
                             "Submit any discrepancy claim before installation via our Contact page or PACARD Trade Desk with lot photos."
-                        }
+                        },
+                        primaryText = "Read Installation Guide",
+                        primaryLink = "/resources/installation-guide",
+                        secondaryText = "Contact Quality Desk",
+                        secondaryLink = "/contact"
                     })
                 },
                 new SiteContentBlock
@@ -737,12 +779,15 @@ public static class DbSeeder
                             new { step = "04", title = "Rectified Joint Spacing & Leveling", detail = "Maintain a minimum 2mm grout joint for rectified indoor porcelain and 3–4mm for outdoor terrace installations using precision leveling clips." },
                             new { step = "05", title = "Grouting & First Clean", detail = "Apply stain-resistant epoxy or fine cementitious grout 24 hours after setting. Clean residual haze with a pH-neutral stone/porcelain cleanser." }
                         },
+                        careHeading = "Ongoing Surface Maintenance & Care",
                         careTips = new[]
                         {
                             "Use pH-neutral detergents; avoid hydrofluoric acid or wax polishes on porcelain.",
                             "Place protective felt pads under heavy furniture legs on polished marble-look slabs.",
                             "Rinse outdoor R11 terrace pavers periodically with clean water and a soft nylon brush."
-                        }
+                        },
+                        ctaText = "Schedule a PACARD On-Site Substrate & Installation Audit →",
+                        ctaLink = "/services"
                     })
                 },
                 new SiteContentBlock
@@ -758,6 +803,90 @@ public static class DbSeeder
                         tradePhone = "+91 98250 11842",
                         email = "showroom@divyatraders.com",
                         hours = "Monday – Saturday: 10:00 AM – 7:30 PM | Sunday: By Architectural Appointment"
+                    })
+                },
+                new SiteContentBlock
+                {
+                    ContentKey = "home-sections",
+                    Title = "Home Section Headings",
+                    Subtitle = "HOME PAGE LABELS & LINKS",
+                    ContentJson = DivyaTraders.Application.Common.Helpers.JsonMappingHelper.Serialize(new
+                    {
+                        features = new
+                        {
+                            eyebrow = "Engineered Performance",
+                            heading = "Tile Features & Architectural Benefits",
+                            ctaText = "Explore Technical Standards",
+                            ctaLink = "/features"
+                        },
+                        surfaces = new
+                        {
+                            eyebrow = "Spaces & Environments",
+                            heading = "Explore by Surface Application",
+                            description = "Select a space to inspect dedicated tile recommendations and preview surfaces inside an interactive 360° room."
+                        },
+                        collections = new
+                        {
+                            eyebrow = "Signature Categories",
+                            heading = "Featured Tile Collections",
+                            ctaText = "View All Collections",
+                            ctaLink = "/collections",
+                            cardCtaText = "Explore Collection"
+                        },
+                        featuredProducts = new
+                        {
+                            eyebrow = "360° Ready Designs",
+                            heading = "Architects’ Most Specified Tiles",
+                            ctaText = "Browse Full Directory",
+                            ctaLink = "/collections"
+                        }
+                    })
+                },
+                new SiteContentBlock
+                {
+                    ContentKey = "features-page",
+                    Title = "Tile Features & Architectural Engineering",
+                    Subtitle = "PERFORMANCE & QUALITY STANDARDS",
+                    ContentJson = DivyaTraders.Application.Common.Helpers.JsonMappingHelper.Serialize(new
+                    {
+                        description = "Every porcelain slab and ceramic relief tile supplied by Divya Traders is tested to international ISO 10545 and DIN 51130 benchmarks for lasting structural performance.",
+                        listHeading = "Technical Standards & Features"
+                    })
+                },
+                new SiteContentBlock
+                {
+                    ContentKey = "surfaces-page",
+                    Title = "Surface Applications",
+                    Subtitle = "ARCHITECTURAL ENVIRONMENTS",
+                    ContentJson = DivyaTraders.Application.Common.Helpers.JsonMappingHelper.Serialize(new
+                    {
+                        description = "Every surface carries distinct structural, slip-resistance, and aesthetic requirements. Choose an application below to explore engineered tiles and 360° previews.",
+                        listHeading = "All Surface Environments"
+                    })
+                },
+                new SiteContentBlock
+                {
+                    ContentKey = "catalog-page",
+                    Title = "Explore Every Surface Like a Showroom Lookbook",
+                    Subtitle = "DIVYA TRADERS DIGITAL TILE CATALOG",
+                    ContentJson = DivyaTraders.Application.Common.Helpers.JsonMappingHelper.Serialize(new
+                    {
+                        description = "Browse tile designs organized by category in our interactive page-turning notebook catalog, inspect full-sheet details, or launch any tile in 360° room view.",
+                        categoriesLabel = "Categories",
+                        designsLabel = "Tile Designs",
+                        pdfsLabel = "PDF Dossiers",
+                        flipbookLabel = "Notebook Flipbook Catalog",
+                        flipbookTitle = "Complete Divya Traders Catalog"
+                    })
+                },
+                new SiteContentBlock
+                {
+                    ContentKey = "services-page",
+                    Title = "PACARD Services",
+                    Subtitle = "TRADE, ARCHITECTURAL & PROJECT DIVISION",
+                    ContentJson = DivyaTraders.Application.Common.Helpers.JsonMappingHelper.Serialize(new
+                    {
+                        description = "End-to-end project support spanning architectural specification, express cut-sample kits, waterjet edge profiling, and strict single-lot commercial work-order fulfillment."
                     })
                 }
             );

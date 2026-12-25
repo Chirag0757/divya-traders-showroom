@@ -25,6 +25,7 @@ public class ProductResponse
     public string DefaultScene360 { get; set; } = "living-room";
     public bool IsActive { get; set; }
     public bool IsFeatured { get; set; }
+    public bool IsOutOfStock { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
 }
@@ -43,12 +44,14 @@ public class ProductListResponse
     public bool Show360View { get; set; }
     public bool IsActive { get; set; }
     public bool IsFeatured { get; set; }
+    public bool IsOutOfStock { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
 }
 
 public class ProductDetailResponse
 {
     public ProductResponse Product { get; set; } = new();
+    public int CategoryTileCount { get; set; }
     public List<ProductResponse> CategoryTiles { get; set; } = new();
     public List<ProductResponse> VisualizerTiles { get; set; } = new();
 }

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { CheckCircle2, Send, X } from "lucide-react";
 import { apiFetchData } from "@/lib/api";
+import { CustomSelect } from "./CustomSelect";
 
 interface ProductInquiryModalProps {
   open: boolean;
@@ -81,9 +82,9 @@ export function ProductInquiryModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/70 backdrop-blur-xs">
       <div className="bg-white rounded-2xl shadow-2xl border border-stone-200 max-w-lg w-full overflow-hidden animate-fade-up">
-        <div className="bg-navy-900 px-6 py-5 flex items-center justify-between text-white">
+        <div className="bg-[#f4efe7] border-b border-stone-200 px-6 py-5 flex items-center justify-between text-navy-950">
           <div>
-            <p className="text-[11px] uppercase tracking-widest text-gold-400 font-semibold">
+            <p className="text-[11px] uppercase tracking-widest text-gold-600 font-semibold">
               {productCode} · Divya Traders Showroom
             </p>
             <h3 className="font-display text-2xl font-semibold mt-0.5">{productName}</h3>
@@ -91,7 +92,7 @@ export function ProductInquiryModal({
           <button
             type="button"
             onClick={resetAndClose}
-            className="p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-white/10"
+            className="p-1.5 rounded-lg text-slate-600 hover:text-navy-950 hover:bg-white/80"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -114,7 +115,7 @@ export function ProductInquiryModal({
             <button
               type="button"
               onClick={resetAndClose}
-              className="mt-2 w-full py-3 rounded-lg bg-navy-900 text-white font-semibold text-sm hover:bg-navy-800 transition-colors"
+              className="btn-showroom btn-showroom-gold mt-2 w-full py-3 rounded-lg bg-gold-500 text-navy-950 font-bold text-sm hover:bg-gold-400 transition-colors"
             >
               Return to Product
             </button>
@@ -186,17 +187,19 @@ export function ProductInquiryModal({
               </div>
               <div>
                 <label className="block text-xs font-semibold text-navy-900 mb-1">Project Type</label>
-                <select
+                <CustomSelect
+                  ariaLabel="Project Type"
                   value={projectType}
-                  onChange={(e) => setProjectType(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-gold-500/40"
-                >
-                  <option value="Residential">Residential</option>
-                  <option value="Commercial Lobby">Commercial Lobby</option>
-                  <option value="Hospitality / Retail">Hospitality / Retail</option>
-                  <option value="Outdoor / Terrace">Outdoor / Terrace</option>
-                  <option value="Architect Sample Library">Architect Sample Library</option>
-                </select>
+                  onChange={setProjectType}
+                  options={[
+                    { value: "Residential", label: "Residential" },
+                    { value: "Commercial Lobby", label: "Commercial Lobby" },
+                    { value: "Hospitality / Retail", label: "Hospitality / Retail" },
+                    { value: "Outdoor / Terrace", label: "Outdoor / Terrace" },
+                    { value: "Architect Sample Library", label: "Architect Sample Library" },
+                  ]}
+                  className="w-full"
+                />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-navy-900 mb-1">Estimated Area (sq.ft)</label>

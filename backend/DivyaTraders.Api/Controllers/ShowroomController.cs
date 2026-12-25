@@ -32,24 +32,62 @@ public class ShowroomController : ControllerBase
     // ==================== SURFACES ====================
 
     [HttpGet("surfaces")]
-    public async Task<ActionResult<ApiResponse<PagedResponse<SurfaceApplicationResponse>>>> GetSurfaces([FromQuery] PaginationRequest request, CancellationToken ct) =>
-        Ok(ApiResponse<PagedResponse<SurfaceApplicationResponse>>.Ok(await _showroomService.GetPagedSurfacesAsync(request, ct), "Surfaces retrieved successfully."));
+    public async Task<ActionResult<ApiResponse<PagedResponse<SurfaceApplicationResponse>>>> GetSurfaces(
+        [FromQuery] PaginationRequest request,
+        [FromQuery] bool? isActive,
+        CancellationToken ct)
+    {
+        var isAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole(Roles.ShowroomAdmin);
+        var activeFilter = isAdmin ? isActive : true;
+        return Ok(ApiResponse<PagedResponse<SurfaceApplicationResponse>>.Ok(
+            await _showroomService.GetPagedSurfacesAsync(request, activeFilter, ct),
+            "Surfaces retrieved successfully."));
+    }
 
     [HttpGet("surfaces/{slug}")]
-    public async Task<ActionResult<ApiResponse<SurfaceDetailResponse>>> GetSurfaceBySlug(string slug, CancellationToken ct) =>
-        Ok(ApiResponse<SurfaceDetailResponse>.Ok(await _showroomService.GetSurfaceBySlugAsync(slug, ct), "Surface details retrieved successfully."));
+    public async Task<ActionResult<ApiResponse<SurfaceDetailResponse>>> GetSurfaceBySlug(
+        string slug,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 10,
+        CancellationToken ct = default) =>
+        Ok(ApiResponse<SurfaceDetailResponse>.Ok(await _showroomService.GetSurfaceBySlugAsync(slug, pageNumber, pageSize, ct), "Surface details retrieved successfully."));
+
+    [Authorize(Roles = Roles.ShowroomAdmin)]
+    [HttpPost("surfaces")]
+    public async Task<ActionResult<ApiResponse<SurfaceApplicationResponse>>> CreateSurface([FromBody] CreateSurfaceRequest request, CancellationToken ct)
+    {
+        var created = await _showroomService.CreateSurfaceAsync(request, ct);
+        return StatusCode(StatusCodes.Status201Created, ApiResponse<SurfaceApplicationResponse>.Ok(created, "Surface created successfully."));
+    }
 
     [Authorize(Roles = Roles.ShowroomAdmin)]
     [HttpPut("surfaces/{id:int}")]
     public async Task<ActionResult<ApiResponse<SurfaceApplicationResponse>>> UpdateSurface(int id, [FromBody] UpdateSurfaceRequest request, CancellationToken ct) =>
         Ok(ApiResponse<SurfaceApplicationResponse>.Ok(await _showroomService.UpdateSurfaceAsync(id, request, ct), "Surface updated successfully."));
 
+    [Authorize(Roles = Roles.ShowroomAdmin)]
+    [HttpDelete("surfaces/{id:int}")]
+    public async Task<ActionResult<ApiResponse<object?>>> DeleteSurface(int id, CancellationToken ct)
+    {
+        await _showroomService.DeleteSurfaceAsync(id, ct);
+        return Ok(ApiResponse<object?>.Ok(null, "Surface deleted."));
+    }
+
     // ==================== BANNERS ====================
 
-    [Authorize(Roles = Roles.ShowroomAdmin)]
     [HttpGet("banners")]
-    public async Task<ActionResult<ApiResponse<PagedResponse<HeroBanner>>>> GetBanners([FromQuery] PaginationRequest request, CancellationToken ct) =>
-        Ok(ApiResponse<PagedResponse<HeroBanner>>.Ok(await _showroomService.GetPagedBannersAsync(request, ct), "Banners retrieved successfully."));
+    public async Task<ActionResult<ApiResponse<PagedResponse<HeroBanner>>>> GetBanners(
+        [FromQuery] PaginationRequest request,
+        [FromQuery] bool? isActive,
+        CancellationToken ct)
+    {
+        // Public callers only ever see active banners; authenticated admins may query all or filter by isActive
+        var isAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole(Roles.ShowroomAdmin);
+        var activeFilter = isAdmin ? isActive : true;
+        return Ok(ApiResponse<PagedResponse<HeroBanner>>.Ok(
+            await _showroomService.GetPagedBannersAsync(request, activeFilter, ct),
+            "Banners retrieved successfully."));
+    }
 
     [Authorize(Roles = Roles.ShowroomAdmin)]
     [HttpPost("banners")]
@@ -75,8 +113,17 @@ public class ShowroomController : ControllerBase
     // ==================== ACHIEVEMENTS ====================
 
     [HttpGet("achievements")]
-    public async Task<ActionResult<ApiResponse<PagedResponse<AchievementStat>>>> GetAchievements([FromQuery] PaginationRequest request, CancellationToken ct) =>
-        Ok(ApiResponse<PagedResponse<AchievementStat>>.Ok(await _showroomService.GetPagedAchievementsAsync(request, ct), "Achievements retrieved successfully."));
+    public async Task<ActionResult<ApiResponse<PagedResponse<AchievementStat>>>> GetAchievements(
+        [FromQuery] PaginationRequest request,
+        [FromQuery] bool? isActive,
+        CancellationToken ct)
+    {
+        var isAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole(Roles.ShowroomAdmin);
+        var activeFilter = isAdmin ? isActive : true;
+        return Ok(ApiResponse<PagedResponse<AchievementStat>>.Ok(
+            await _showroomService.GetPagedAchievementsAsync(request, activeFilter, ct),
+            "Achievements retrieved successfully."));
+    }
 
     [Authorize(Roles = Roles.ShowroomAdmin)]
     [HttpPost("achievements")]
@@ -102,8 +149,17 @@ public class ShowroomController : ControllerBase
     // ==================== TILE FEATURES ====================
 
     [HttpGet("features")]
-    public async Task<ActionResult<ApiResponse<PagedResponse<TileFeature>>>> GetFeatures([FromQuery] PaginationRequest request, CancellationToken ct) =>
-        Ok(ApiResponse<PagedResponse<TileFeature>>.Ok(await _showroomService.GetPagedFeaturesAsync(request, ct), "Features retrieved successfully."));
+    public async Task<ActionResult<ApiResponse<PagedResponse<TileFeature>>>> GetFeatures(
+        [FromQuery] PaginationRequest request,
+        [FromQuery] bool? isActive,
+        CancellationToken ct)
+    {
+        var isAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole(Roles.ShowroomAdmin);
+        var activeFilter = isAdmin ? isActive : true;
+        return Ok(ApiResponse<PagedResponse<TileFeature>>.Ok(
+            await _showroomService.GetPagedFeaturesAsync(request, activeFilter, ct),
+            "Features retrieved successfully."));
+    }
 
     [Authorize(Roles = Roles.ShowroomAdmin)]
     [HttpPost("features")]

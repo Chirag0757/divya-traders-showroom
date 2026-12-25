@@ -15,9 +15,13 @@ public class ContentRepository : IContentRepository
         _context = context;
     }
 
-    public async Task<(List<HeroBanner> Items, int TotalRecords)> GetPagedBannersAsync(PaginationRequest request, CancellationToken ct = default)
+    public async Task<(List<HeroBanner> Items, int TotalRecords)> GetPagedBannersAsync(PaginationRequest request, bool? isActive = null, CancellationToken ct = default)
     {
         var query = _context.HeroBanners.AsNoTracking().AsQueryable();
+        if (isActive.HasValue)
+        {
+            query = query.Where(b => b.IsActive == isActive.Value);
+        }
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var term = request.Search.Trim();
@@ -66,9 +70,10 @@ public class ContentRepository : IContentRepository
         await _context.SaveChangesAsync(ct);
     }
 
-    public async Task<(List<AchievementStat> Items, int TotalRecords)> GetPagedAchievementsAsync(PaginationRequest request, CancellationToken ct = default)
+    public async Task<(List<AchievementStat> Items, int TotalRecords)> GetPagedAchievementsAsync(PaginationRequest request, bool? isActive = null, CancellationToken ct = default)
     {
         var query = _context.AchievementStats.AsNoTracking().AsQueryable();
+        if (isActive.HasValue) query = query.Where(a => a.IsActive == isActive.Value);
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var term = request.Search.Trim();
@@ -117,9 +122,10 @@ public class ContentRepository : IContentRepository
         await _context.SaveChangesAsync(ct);
     }
 
-    public async Task<(List<TileFeature> Items, int TotalRecords)> GetPagedFeaturesAsync(PaginationRequest request, CancellationToken ct = default)
+    public async Task<(List<TileFeature> Items, int TotalRecords)> GetPagedFeaturesAsync(PaginationRequest request, bool? isActive = null, CancellationToken ct = default)
     {
         var query = _context.TileFeatures.AsNoTracking().AsQueryable();
+        if (isActive.HasValue) query = query.Where(f => f.IsActive == isActive.Value);
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var term = request.Search.Trim();
@@ -168,9 +174,10 @@ public class ContentRepository : IContentRepository
         await _context.SaveChangesAsync(ct);
     }
 
-    public async Task<(List<SurfaceApplication> Items, int TotalRecords)> GetPagedSurfacesAsync(PaginationRequest request, CancellationToken ct = default)
+    public async Task<(List<SurfaceApplication> Items, int TotalRecords)> GetPagedSurfacesAsync(PaginationRequest request, bool? isActive = null, CancellationToken ct = default)
     {
         var query = _context.SurfaceApplications.AsNoTracking().AsQueryable();
+        if (isActive.HasValue) query = query.Where(s => s.IsActive == isActive.Value);
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
             var term = request.Search.Trim();
@@ -207,9 +214,25 @@ public class ContentRepository : IContentRepository
         return query.FirstOrDefaultAsync(ct);
     }
 
+    public Task<bool> SurfaceSlugExistsAsync(string slug, int? excludeId = null, CancellationToken ct = default) =>
+        _context.SurfaceApplications.AnyAsync(s => s.Slug == slug && (!excludeId.HasValue || s.Id != excludeId.Value), ct);
+
+    public async Task<SurfaceApplication> AddSurfaceAsync(SurfaceApplication surface, CancellationToken ct = default)
+    {
+        _context.SurfaceApplications.Add(surface);
+        await _context.SaveChangesAsync(ct);
+        return surface;
+    }
+
     public async Task UpdateSurfaceAsync(SurfaceApplication surface, CancellationToken ct = default)
     {
         _context.SurfaceApplications.Update(surface);
+        await _context.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteSurfaceAsync(SurfaceApplication surface, CancellationToken ct = default)
+    {
+        _context.SurfaceApplications.Remove(surface);
         await _context.SaveChangesAsync(ct);
     }
 

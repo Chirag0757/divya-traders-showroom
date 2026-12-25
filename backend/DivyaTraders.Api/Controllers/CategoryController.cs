@@ -34,9 +34,13 @@ public class CategoryController : ControllerBase
     }
 
     [HttpGet("slug/{slug}")]
-    public async Task<ActionResult<ApiResponse<CategoryDetailResponse>>> GetBySlug(string slug, CancellationToken ct)
+    public async Task<ActionResult<ApiResponse<CategoryDetailResponse>>> GetBySlug(
+        string slug,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 15,
+        CancellationToken ct = default)
     {
-        var result = await _categoryService.GetBySlugAsync(slug, ct);
+        var result = await _categoryService.GetBySlugAsync(slug, pageNumber, pageSize, ct);
         return Ok(ApiResponse<CategoryDetailResponse>.Ok(result, "Category details retrieved successfully."));
     }
 

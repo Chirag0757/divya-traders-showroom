@@ -22,6 +22,7 @@ public class UpdateProductRequest
     public string DefaultScene360 { get; set; } = "living-room";
     public bool IsActive { get; set; } = true;
     public bool IsFeatured { get; set; }
+    public bool IsOutOfStock { get; set; }
 }
 
 public class UpdateProductVisibilityRequest
@@ -29,4 +30,5 @@ public class UpdateProductVisibilityRequest
     public bool? IsActive { get; set; }
     public bool? Show360View { get; set; }
     public bool? IsFeatured { get; set; }
+    public bool? IsOutOfStock { get; set; }
 }

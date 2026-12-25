@@ -21,6 +21,7 @@ import { TileImage } from "@/components/TileImage";
 
 interface NotebookFlipbookProps {
   categoryName: string;
+  flipbookLabel?: string;
   categoryDescription?: string;
   categoryCoverUrl?: string;
   products: Product[];
@@ -51,6 +52,7 @@ type BookPageData =
 
 export function NotebookFlipbook({
   categoryName,
+  flipbookLabel,
   categoryDescription,
   categoryCoverUrl,
   products,
@@ -294,16 +296,24 @@ export function NotebookFlipbook({
                   src={tile.primaryImageUrl}
                   alt={tile.name}
                   loading="lazy"
+                  showBrandLogo
+                  brandLogoSize="xs"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <span className="absolute top-2 left-2 z-20 px-2 py-0.5 rounded bg-navy-950/85 text-white text-[10px] font-mono tracking-wider">
                   {tile.productCode}
                 </span>
-                {tile.show360View && (
-                  <span className="absolute top-2 right-2 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gold-500 text-navy-950 text-[10px] font-bold uppercase">
-                    <Box className="w-2.5 h-2.5" />
-                    360°
+                {tile.isOutOfStock ? (
+                  <span className="absolute top-2 right-2 z-20 px-2 py-0.5 rounded bg-rose-600/95 text-white text-[9px] font-bold uppercase shadow-xs">
+                    Out of Stock
                   </span>
+                ) : (
+                  tile.show360View && (
+                    <span className="absolute top-2 right-2 z-20 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gold-500 text-navy-950 text-[10px] font-bold uppercase">
+                      <Box className="w-2.5 h-2.5" />
+                      360°
+                    </span>
+                  )
                 )}
               </div>
 
@@ -388,9 +398,11 @@ export function NotebookFlipbook({
             <BookOpen className="w-4 h-4" />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-gold-600">
-              Notebook Flipbook Catalog
-            </p>
+            {flipbookLabel && (
+              <p className="text-[11px] font-bold uppercase tracking-widest text-gold-600">
+                {flipbookLabel}
+              </p>
+            )}
             <h3 className="font-display text-xl font-semibold leading-none mt-0.5">
               {categoryName}{" "}
               <span className={`text-xs font-sans font-normal ${isFullscreen ? "text-stone-300" : "text-slate-500"}`}>

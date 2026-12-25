@@ -6,11 +6,13 @@ import type { ApiResponse, Category, PagedResponse, Product } from "@/lib/types"
 import { apiFetch } from "@/lib/api";
 import { AdminModal } from "./AdminModal";
 import { AdminPaginationBar } from "./AdminPaginationBar";
+import { CustomSelect } from "@/components/CustomSelect";
 
 interface AdminCatalogManagerTabProps {
   token: string;
   categories: Category[];
   totalProductsCount: number;
+  initialSubTab?: "products" | "categories";
   onRefresh: () => Promise<void>;
 }
 
@@ -28,9 +30,14 @@ export function AdminCatalogManagerTab({
   token,
   categories,
   totalProductsCount,
+  initialSubTab = "products",
   onRefresh,
 }: AdminCatalogManagerTabProps) {
-  const [subTab, setSubTab] = useState<"products" | "categories">("products");
+  const [subTab, setSubTab] = useState<"products" | "categories">(initialSubTab);
+
+  useEffect(() => {
+    setSubTab(initialSubTab);
+  }, [initialSubTab]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -38,6 +45,7 @@ export function AdminCatalogManagerTab({
   const [prodSearch, setProdSearch] = useState("");
   const [debouncedProdSearch, setDebouncedProdSearch] = useState("");
   const [prodCatFilter, setProdCatFilter] = useState<string>("all");
+  const [prodStockFilter, setProdStockFilter] = useState<string>("all");
   const [prodPage, setProdPage] = useState(1);
   const [prodPageSize, setProdPageSize] = useState(10);
   const [prodLoading, setProdLoading] = useState(false);
@@ -84,6 +92,7 @@ export function AdminCatalogManagerTab({
   const [pScene360, setPScene360] = useState("living-room");
   const [pActive, setPActive] = useState(true);
   const [pFeatured, setPFeatured] = useState(false);
+  const [pOutOfStock, setPOutOfStock] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -110,6 +119,8 @@ export function AdminCatalogManagerTab({
       });
       if (debouncedProdSearch.trim()) params.set("search", debouncedProdSearch.trim());
       if (prodCatFilter !== "all") params.set("categoryId", prodCatFilter);
+      if (prodStockFilter === "in-stock") params.set("isOutOfStock", "false");
+      if (prodStockFilter === "out-of-stock") params.set("isOutOfStock", "true");
 
       const res = await apiFetch<ApiResponse<PagedResponse<Product>>>(`/api/products?${params}`, {
         headers: authHeaders,
@@ -121,7 +132,7 @@ export function AdminCatalogManagerTab({
       setProdLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, prodPage, prodPageSize, debouncedProdSearch, prodCatFilter]);
+  }, [token, prodPage, prodPageSize, debouncedProdSearch, prodCatFilter, prodStockFilter]);
 
   const loadCategories = useCallback(async () => {
     setCatLoading(true);
@@ -172,8 +183,15 @@ export function AdminCatalogManagerTab({
         throw new Error(err.message || "Upload failed");
       }
       const data = await res.json();
-      onUrl(data.data?.url ?? data.url);
-      setNotice("Image uploaded successfully.");
+      const payload = data.data ?? data;
+      onUrl(payload.url);
+      if (payload.originalBytes && payload.compressedBytes && payload.compressedBytes < payload.originalBytes) {
+        const origKb = (payload.originalBytes / 1024).toFixed(0);
+        const compKb = (payload.compressedBytes / 1024).toFixed(0);
+        setNotice(`Image uploaded & compressed (${origKb} KB → ${compKb} KB, -${payload.savedPercent}%).`);
+      } else {
+        setNotice("Image uploaded successfully.");
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed.");
     } finally {
@@ -287,6 +305,7 @@ export function AdminCatalogManagerTab({
     setPScene360("living-room");
     setPActive(true);
     setPFeatured(false);
+    setPOutOfStock(false);
     setProdFormOpen(true);
   };
 
@@ -317,6 +336,7 @@ export function AdminCatalogManagerTab({
     setPScene360(p.defaultScene360 || "living-room");
     setPActive(p.isActive);
     setPFeatured(p.isFeatured);
+    setPOutOfStock(Boolean(p.isOutOfStock));
     setProdFormOpen(true);
   };
 
@@ -361,6 +381,7 @@ export function AdminCatalogManagerTab({
       defaultScene360: pScene360,
       isActive: pActive,
       isFeatured: pFeatured,
+      isOutOfStock: pOutOfStock,
     };
 
     try {
@@ -389,7 +410,7 @@ export function AdminCatalogManagerTab({
     }
   };
 
-  const toggleProductFlag = async (p: Product, field: "isActive" | "show360View") => {
+  const toggleProductFlag = async (p: Product, field: "isActive" | "show360View" | "isOutOfStock") => {
     setError(null);
     try {
       await apiFetch(`/api/products/${p.id}/visibility`, {
@@ -399,7 +420,7 @@ export function AdminCatalogManagerTab({
       });
       await Promise.all([loadProducts(), onRefresh()]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update visibility.");
+      setError(err instanceof Error ? err.message : "Failed to update product status.");
     }
   };
 
@@ -479,21 +500,33 @@ export function AdminCatalogManagerTab({
               placeholder="Search tiles by name, SKU, or category..."
               className="flex-1 min-w-[220px] px-3.5 py-2 text-sm bg-white border border-stone-300 rounded-lg"
             />
-            <select
+            <CustomSelect
+              ariaLabel="Filter by category"
               value={prodCatFilter}
-              onChange={(e) => {
-                setProdCatFilter(e.target.value);
+              onChange={(val) => {
+                setProdCatFilter(val);
                 setProdPage(1);
               }}
-              className="px-3.5 py-2 text-sm bg-white border border-stone-300 rounded-lg"
-            >
-              <option value="all">All Categories ({totalProductsCount})</option>
-              {categories.map((c) => (
-                <option key={c.id} value={String(c.id)}>
-                  {c.name} ({c.productCount})
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: "all", label: `All Categories (${totalProductsCount})` },
+                ...categories.map((c) => ({ value: String(c.id), label: `${c.name} (${c.productCount})` })),
+              ]}
+              className="min-w-[200px]"
+            />
+            <CustomSelect
+              ariaLabel="Filter by stock availability"
+              value={prodStockFilter}
+              onChange={(val) => {
+                setProdStockFilter(val);
+                setProdPage(1);
+              }}
+              options={[
+                { value: "all", label: "All Availability" },
+                { value: "in-stock", label: "In Stock" },
+                { value: "out-of-stock", label: "Out of Stock" },
+              ]}
+              className="min-w-[160px]"
+            />
             <span className="text-xs font-mono text-slate-500">
               {prodLoading ? "Loading..." : `${prodPaged.totalRecords} matching · Page ${prodPaged.pageNumber}/${Math.max(1, prodPaged.totalPages)}`}
             </span>
@@ -506,6 +539,7 @@ export function AdminCatalogManagerTab({
                   <th className="px-5 py-3.5">SKU</th>
                   <th className="px-5 py-3.5">Category</th>
                   <th className="px-5 py-3.5">Dimensions</th>
+                  <th className="px-5 py-3.5 text-center">Availability</th>
                   <th className="px-5 py-3.5 text-center">360° View</th>
                   <th className="px-5 py-3.5 text-center">Visibility</th>
                   <th className="px-5 py-3.5 text-right">Actions</th>
@@ -514,7 +548,7 @@ export function AdminCatalogManagerTab({
               <tbody className={`divide-y divide-stone-100 ${prodLoading ? "opacity-60" : ""}`}>
                 {prodPaged.items.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-10 text-center text-slate-500 text-sm">
+                    <td colSpan={8} className="px-5 py-10 text-center text-slate-500 text-sm">
                       {prodLoading ? "Loading products..." : "No matching tile products found."}
                     </td>
                   </tr>
@@ -526,7 +560,10 @@ export function AdminCatalogManagerTab({
                           <img
                             src={p.primaryImageUrl}
                             alt={p.name}
-                            className="w-11 h-11 rounded-lg object-cover border border-stone-200 shrink-0"
+                            onError={(e) => {
+                              e.currentTarget.style.visibility = "hidden";
+                            }}
+                            className="w-11 h-11 rounded-lg object-cover border border-stone-200 bg-stone-100 shrink-0"
                           />
                           <div className="min-w-0">
                             <p className="font-semibold text-navy-950 truncate">{p.name}</p>
@@ -537,6 +574,20 @@ export function AdminCatalogManagerTab({
                       <td className="px-5 py-3.5 font-mono text-xs text-slate-600">{p.productCode}</td>
                       <td className="px-5 py-3.5 text-slate-700">{p.categoryName}</td>
                       <td className="px-5 py-3.5 text-xs text-slate-600">{p.dimensions}</td>
+                      <td className="px-5 py-3.5 text-center">
+                        <button
+                          type="button"
+                          onClick={() => toggleProductFlag(p, "isOutOfStock")}
+                          title="Toggle stock status independently of visibility and 360° view"
+                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+                            p.isOutOfStock
+                              ? "bg-rose-100 text-rose-700 hover:bg-rose-200"
+                              : "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                          }`}
+                        >
+                          {p.isOutOfStock ? "Out of Stock" : "In Stock"}
+                        </button>
+                      </td>
                       <td className="px-5 py-3.5 text-center">
                         <button
                           type="button"
@@ -837,17 +888,13 @@ export function AdminCatalogManagerTab({
             </div>
             <div>
               <label className="block text-xs font-semibold text-navy-900 mb-1">Category *</label>
-              <select
-                value={pCatId}
-                onChange={(e) => setPCatId(Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <CustomSelect
+                ariaLabel="Category"
+                value={String(pCatId)}
+                onChange={(val) => setPCatId(Number(val))}
+                options={categories.map((c) => ({ value: String(c.id), label: c.name }))}
+                className="w-full"
+              />
             </div>
           </div>
 
@@ -855,18 +902,20 @@ export function AdminCatalogManagerTab({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-semibold text-navy-900 mb-1">Default 360° Scene</label>
-              <select
+              <CustomSelect
+                ariaLabel="Default 360° Scene"
                 value={pScene360}
-                onChange={(e) => setPScene360(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg bg-white"
-              >
-                <option value="living-room">Living Room</option>
-                <option value="kitchen">Kitchen &amp; Island</option>
-                <option value="bathroom">Spa Bathroom</option>
-                <option value="terrace">Outdoor Terrace</option>
-                <option value="garden">Garden Courtyard</option>
-                <option value="bedroom">Master Bedroom</option>
-              </select>
+                onChange={setPScene360}
+                options={[
+                  { value: "living-room", label: "Living Room" },
+                  { value: "kitchen", label: "Kitchen & Island" },
+                  { value: "bathroom", label: "Spa Bathroom" },
+                  { value: "terrace", label: "Outdoor Terrace" },
+                  { value: "garden", label: "Garden Courtyard" },
+                  { value: "bedroom", label: "Master Bedroom" },
+                ]}
+                className="w-full"
+              />
             </div>
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-navy-900 mb-1">Primary Image URL or Upload</label>
@@ -938,7 +987,21 @@ export function AdminCatalogManagerTab({
               <textarea rows={3} value={pSpecsText} onChange={(e) => setPSpecsText(e.target.value)} className="w-full px-3 py-2 text-sm border border-stone-300 rounded-lg font-mono text-xs" />
             </div>
             <div className="flex flex-col justify-center gap-2.5 p-3.5 rounded-xl bg-stone-50 border border-stone-200">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Visibility Options</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Availability &amp; Visibility</span>
+              <div>
+                <label className="block text-[11px] font-semibold text-navy-900 mb-1">Stock Availability</label>
+                <CustomSelect
+                  size="sm"
+                  ariaLabel="Stock Availability"
+                  value={pOutOfStock ? "out-of-stock" : "in-stock"}
+                  onChange={(val) => setPOutOfStock(val === "out-of-stock")}
+                  options={[
+                    { value: "in-stock", label: "In Stock" },
+                    { value: "out-of-stock", label: "Out of Stock" },
+                  ]}
+                  className="w-full"
+                />
+              </div>
               <label className="flex items-center gap-2 text-xs font-medium text-navy-900">
                 <input type="checkbox" checked={pShow360} onChange={(e) => setPShow360(e.target.checked)} />
                 Show 360° Room View

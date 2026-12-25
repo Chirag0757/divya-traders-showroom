@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import type { PagedResponse } from "@/lib/types";
 import { apiFetchData } from "@/lib/api";
 import { AdminPaginationBar } from "./AdminPaginationBar";
+import { CustomSelect } from "@/components/CustomSelect";
 
 export interface ProductInquiryRecord {
   id: number;
@@ -39,12 +40,13 @@ export interface ContactRequestRecord {
 
 interface AdminInquiriesTabProps {
   token: string;
+  initialView?: "product" | "contact";
   onRefresh: () => Promise<void>;
 }
 
 const STATUS_BADGE: Record<string, string> = {
   New: "bg-amber-100 text-amber-800",
-  "In Progress": "bg-sky-100 text-sky-800",
+  "In Progress": "bg-gold-100 text-gold-600",
   Completed: "bg-emerald-100 text-emerald-800",
   Resolved: "bg-emerald-100 text-emerald-800",
 };
@@ -59,8 +61,16 @@ const EMPTY_PAGED = <T,>(pageSize: number): PagedResponse<T> => ({
   hasNextPage: false,
 });
 
-export function AdminInquiriesTab({ token, onRefresh }: AdminInquiriesTabProps) {
-  const [view, setView] = useState<"product" | "contact">("product");
+export function AdminInquiriesTab({
+  token,
+  initialView = "product",
+  onRefresh,
+}: AdminInquiriesTabProps) {
+  const [view, setView] = useState<"product" | "contact">(initialView);
+
+  useEffect(() => {
+    setView(initialView);
+  }, [initialView]);
   const [statusFilter, setStatusFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -204,23 +214,24 @@ export function AdminInquiriesTab({ token, onRefresh }: AdminInquiriesTabProps) 
             placeholder={view === "product" ? "Search ref, customer, tile..." : "Search ref, name, subject..."}
             className="flex-1 max-w-xs px-3.5 py-2 text-xs bg-white border border-stone-300 rounded-lg"
           />
-          <select
+          <CustomSelect
+            size="sm"
+            ariaLabel="Filter by status"
             value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
+            onChange={(val) => {
+              setStatusFilter(val);
               setPage(1);
             }}
-            className="px-3.5 py-2 text-xs font-semibold border border-stone-300 rounded-lg bg-white"
-          >
-            <option value="All">All Statuses</option>
-            <option value="New">New</option>
-            <option value="In Progress">In Progress</option>
-            {view === "product" ? (
-              <option value="Completed">Completed</option>
-            ) : (
-              <option value="Resolved">Resolved</option>
-            )}
-          </select>
+            options={[
+              { value: "All", label: "All Statuses" },
+              { value: "New", label: "New" },
+              { value: "In Progress", label: "In Progress" },
+              view === "product"
+                ? { value: "Completed", label: "Completed" }
+                : { value: "Resolved", label: "Resolved" },
+            ]}
+            className="min-w-[140px]"
+          />
         </div>
       </div>
 
@@ -259,15 +270,18 @@ export function AdminInquiriesTab({ token, onRefresh }: AdminInquiriesTabProps) 
                             </p>
                           </div>
 
-                          <select
+                          <CustomSelect
+                            size="sm"
+                            ariaLabel="Inquiry status"
                             value={inq.status}
-                            onChange={(e) => updateStatus("products", inq.id, e.target.value)}
-                            className="px-3 py-1.5 text-xs font-semibold border border-stone-300 rounded-lg bg-white shrink-0"
-                          >
-                            <option value="New">New</option>
-                            <option value="In Progress">In Progress</option>
-                            <option value="Completed">Completed</option>
-                          </select>
+                            onChange={(val) => updateStatus("products", inq.id, val)}
+                            options={[
+                              { value: "New", label: "New" },
+                              { value: "In Progress", label: "In Progress" },
+                              { value: "Completed", label: "Completed" },
+                            ]}
+                            className="w-[132px] shrink-0"
+                          />
                         </div>
 
                         <p className="text-sm text-slate-700 bg-white p-3.5 rounded-xl border border-stone-100">
@@ -345,15 +359,18 @@ export function AdminInquiriesTab({ token, onRefresh }: AdminInquiriesTabProps) 
                             {c.name} · {c.email} · {c.phone || "No phone"} · {c.company || "Individual"}
                           </p>
                         </div>
-                        <select
+                        <CustomSelect
+                          size="sm"
+                          ariaLabel="Contact request status"
                           value={c.status}
-                          onChange={(e) => updateStatus("contacts", c.id, e.target.value)}
-                          className="px-3 py-1.5 text-xs font-semibold border border-stone-300 rounded-lg bg-white shrink-0"
-                        >
-                          <option value="New">New</option>
-                          <option value="In Progress">In Progress</option>
-                          <option value="Resolved">Resolved</option>
-                        </select>
+                          onChange={(val) => updateStatus("contacts", c.id, val)}
+                          options={[
+                            { value: "New", label: "New" },
+                            { value: "In Progress", label: "In Progress" },
+                            { value: "Resolved", label: "Resolved" },
+                          ]}
+                          className="w-[132px] shrink-0"
+                        />
                       </div>
                       <p className="text-sm text-slate-700 bg-white p-3.5 rounded-xl border border-stone-100">
                         {c.message}

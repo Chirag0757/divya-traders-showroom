@@ -250,6 +250,278 @@ public class AuthService : IAuthService
         return new AuthStepResult(true, 200, response.Message, response);
     }
 
+    public async Task<AuthStepResult> UpdateProfileAsync(int adminUserId, AdminUpdateProfileRequest request, string ipAddress, CancellationToken ct = default)
+    {
+        var user = await _db.AdminUsers.FirstOrDefaultAsync(u => u.Id == adminUserId, ct);
+        if (user == null || !user.IsActive)
+            return new AuthStepResult(false, 404, "Admin account not found.");
+
+        var fullName = request.FullName.Trim();
+        var email = request.Email.Trim();
+        var normalizedEmail = email.ToLowerInvariant();
+
+        if (string.IsNullOrWhiteSpace(fullName))
+            return new AuthStepResult(false, 400, "Full name is required.");
+
+        var emailTaken = await _db.AdminUsers.AnyAsync(
+            u => u.Id != adminUserId && u.Email.ToLower() == normalizedEmail, ct);
+        if (emailTaken)
+            return new AuthStepResult(false, 409, "That email address is already registered to another admin account.");
+
+        var oldEmail = user.Email;
+        user.FullName = fullName;
+        user.Email = email;
+
+        await RecordAuditAsync(user.Email, "ProfileUpdated", ipAddress,
+            oldEmail.Equals(email, StringComparison.OrdinalIgnoreCase)
+                ? "Admin full name updated."
+                : $"Admin profile updated (email changed from {oldEmail} to {email}).");
+        await _db.SaveChangesAsync(ct);
+
+        var (token, expiresAtUtc) = GenerateJwtToken(user);
+        return new AuthStepResult(true, 200, "Admin profile updated successfully.",
+            new AdminAuthSuccessResponse(token, expiresAtUtc, user.Email, user.FullName, user.Role));
+    }
+
+    public async Task<AuthStepResult> ChangePasswordAsync(int adminUserId, AdminChangePasswordRequest request, string ipAddress, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
+            return new AuthStepResult(false, 400, "New password must be at least 8 characters long.");
+
+        if (!string.Equals(request.NewPassword, request.ConfirmPassword, StringComparison.Ordinal))
+            return new AuthStepResult(false, 400, "New password and confirmation do not match.");
+
+        var user = await _db.AdminUsers.FirstOrDefaultAsync(u => u.Id == adminUserId, ct);
+        if (user == null || !user.IsActive)
+            return new AuthStepResult(false, 404, "Admin account not found.");
+
+        var (hash, salt) = SecurityHashing.HashPassword(request.NewPassword);
+        user.PasswordHash = hash;
+        user.PasswordSalt = salt;
+        user.FailedLoginAttempts = 0;
+        user.LockoutUntilUtc = null;
+
+        await RecordAuditAsync(user.Email, "PasswordChanged", ipAddress, "Admin password updated from profile panel.");
+        await _db.SaveChangesAsync(ct);
+
+        return new AuthStepResult(true, 200, "Password updated successfully.",
+            new { message = "Password updated successfully." });
+    }
+
+    public async Task<AuthStepResult> ForgotPasswordAsync(AdminForgotPasswordRequest request, string ipAddress, CancellationToken ct = default)
+    {
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var user = await _db.AdminUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail && u.IsActive, ct);
+
+        const string genericMsg = "If an active admin account matches that email, a 6-digit password reset code has been sent.";
+        if (user == null)
+        {
+            await RecordAuditAsync(normalizedEmail, "PasswordResetRequested", ipAddress, "No active admin account matched email.");
+            await _db.SaveChangesAsync(ct);
+            return new AuthStepResult(true, 200, genericMsg, new { message = genericMsg });
+        }
+
+        var rateLimit = await CheckOtpRateLimitAsync(user.Id, user.Email, ipAddress);
+        if (rateLimit != null)
+        {
+            await _db.SaveChangesAsync();
+            return rateLimit;
+        }
+
+        var otp = SecurityHashing.GenerateNumericOtp(6);
+        var (otpHash, otpSalt) = SecurityHashing.HashOtp(otp);
+        var resetToken = $"pwdreset:{Convert.ToHexString(RandomNumberGenerator.GetBytes(20)).ToLowerInvariant()}";
+        var expiresAt = DateTime.UtcNow.AddMinutes(10);
+
+        _db.AdminOtpChallenges.Add(new AdminOtpChallenge
+        {
+            AdminUserId = user.Id,
+            ChallengeToken = resetToken,
+            OtpHash = otpHash,
+            OtpSalt = otpSalt,
+            ExpiresAtUtc = expiresAt,
+            IsUsed = false,
+            AttemptCount = 0,
+            MaxAttempts = 5,
+            CreatedAtUtc = DateTime.UtcNow,
+            RequestIp = ipAddress
+        });
+
+        await RecordAuditAsync(user.Email, "PasswordResetIssued", ipAddress, $"Password reset code issued (expires {expiresAt:O}).");
+
+        var body = $"""
+            Divya Traders Showroom Admin Password Reset
+            -------------------------------------------
+            Your 6-digit password reset code is: {otp}
+
+            This code expires in 10 minutes and can only be used once.
+            Request IP: {ipAddress}
+            If you did not request a password reset, please ignore this message.
+            """;
+
+        await _emailQueue.EnqueueAsync(user.Email, "Divya Traders Admin — Password Reset Code", body, "AdminPasswordReset", ct);
+        _logger.LogInformation("[ADMIN PASSWORD RESET] Issued code for {Email} (Expires {Expires:HH:mm:ss} UTC)", user.Email, expiresAt);
+        await _db.SaveChangesAsync(ct);
+
+        return new AuthStepResult(true, 200, genericMsg, new { message = genericMsg, expiresInSeconds = 600 });
+    }
+
+    public async Task<AuthStepResult> ResetPasswordAsync(AdminResetPasswordRequest request, string ipAddress, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
+            return new AuthStepResult(false, 400, "New password must be at least 8 characters long.");
+
+        if (!string.Equals(request.NewPassword, request.ConfirmPassword, StringComparison.Ordinal))
+            return new AuthStepResult(false, 400, "New password and confirmation do not match.");
+
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var user = await _db.AdminUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail && u.IsActive, ct);
+        if (user == null)
+            return new AuthStepResult(false, 400, "Invalid email or reset code.");
+
+        var challenge = await _db.AdminOtpChallenges
+            .Where(c => c.AdminUserId == user.Id && c.ChallengeToken.StartsWith("pwdreset:") && !c.IsUsed)
+            .OrderByDescending(c => c.CreatedAtUtc)
+            .FirstOrDefaultAsync(ct);
+
+        if (challenge == null || challenge.ExpiresAtUtc <= DateTime.UtcNow)
+            return new AuthStepResult(false, 400, "Reset code is missing or expired. Please request a new code.");
+
+        if (challenge.AttemptCount >= challenge.MaxAttempts)
+            return new AuthStepResult(false, 429, "Maximum reset attempts exceeded. Request a new code.");
+
+        if (!SecurityHashing.VerifyOtp(request.Otp.Trim(), challenge.OtpHash, challenge.OtpSalt))
+        {
+            challenge.AttemptCount++;
+            if (challenge.AttemptCount >= challenge.MaxAttempts) challenge.IsUsed = true;
+            await RecordAuditAsync(user.Email, "PasswordResetFailed", ipAddress, $"Invalid reset code attempt {challenge.AttemptCount}/{challenge.MaxAttempts}.");
+            await _db.SaveChangesAsync(ct);
+            return new AuthStepResult(false, 401, "Invalid reset code.");
+        }
+
+        challenge.IsUsed = true;
+        challenge.UsedAtUtc = DateTime.UtcNow;
+
+        var (hash, salt) = SecurityHashing.HashPassword(request.NewPassword);
+        user.PasswordHash = hash;
+        user.PasswordSalt = salt;
+        user.FailedLoginAttempts = 0;
+        user.LockoutUntilUtc = null;
+
+        await RecordAuditAsync(user.Email, "PasswordResetCompleted", ipAddress, "Admin password reset via email verification code.");
+        await _db.SaveChangesAsync(ct);
+
+        return new AuthStepResult(true, 200, "Password reset successfully. You can now sign in with your new password.",
+            new { message = "Password reset successfully. You can now sign in with your new password." });
+    }
+
+    public async Task<AuthStepResult> VerifyResetEmailLocalAsync(AdminVerifyResetEmailRequest request, string ipAddress, CancellationToken ct = default)
+    {
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var user = await _db.AdminUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail && u.IsActive, ct);
+
+        if (user == null)
+        {
+            await RecordAuditAsync(normalizedEmail, "LocalPasswordResetInvalidEmail", ipAddress, "Local reset email check did not match an active admin account.");
+            await _db.SaveChangesAsync(ct);
+            return new AuthStepResult(false, 400, "Invalid email address. No active admin account matches that email.");
+        }
+
+        var priorTokens = await _db.AdminOtpChallenges
+            .Where(c => c.AdminUserId == user.Id && c.ChallengeToken.StartsWith("localreset:") && !c.IsUsed)
+            .ToListAsync(ct);
+        foreach (var prior in priorTokens)
+        {
+            prior.IsUsed = true;
+            prior.UsedAtUtc = DateTime.UtcNow;
+        }
+
+        var tokenId = Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
+        var secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)).ToLowerInvariant();
+        var (tokenHash, tokenSalt) = SecurityHashing.HashOtp(secret);
+        var expiresAt = DateTime.UtcNow.AddMinutes(10);
+
+        _db.AdminOtpChallenges.Add(new AdminOtpChallenge
+        {
+            AdminUserId = user.Id,
+            ChallengeToken = $"localreset:{tokenId}",
+            OtpHash = tokenHash,
+            OtpSalt = tokenSalt,
+            ExpiresAtUtc = expiresAt,
+            IsUsed = false,
+            AttemptCount = 0,
+            MaxAttempts = 5,
+            CreatedAtUtc = DateTime.UtcNow,
+            RequestIp = ipAddress
+        });
+
+        await RecordAuditAsync(user.Email, "LocalPasswordResetEmailVerified", ipAddress, $"Local dev email verified; reset token issued (expires {expiresAt:O}).");
+        await _db.SaveChangesAsync(ct);
+
+        return new AuthStepResult(true, 200, "Email verified. Enter your new password below.",
+            new
+            {
+                email = user.Email,
+                resetToken = $"{tokenId}.{secret}",
+                expiresInSeconds = 600,
+                message = "Email verified. Enter your new password below."
+            });
+    }
+
+    public async Task<AuthStepResult> DirectResetPasswordLocalAsync(AdminDirectResetPasswordRequest request, string ipAddress, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
+            return new AuthStepResult(false, 400, "New password must be at least 8 characters long.");
+
+        if (!string.Equals(request.NewPassword, request.ConfirmPassword, StringComparison.Ordinal))
+            return new AuthStepResult(false, 400, "New password and confirmation do not match.");
+
+        var parts = request.ResetToken.Trim().Split('.', 2);
+        if (parts.Length != 2 || string.IsNullOrWhiteSpace(parts[0]) || string.IsNullOrWhiteSpace(parts[1]))
+            return new AuthStepResult(false, 400, "Invalid or expired reset session. Please verify your email again.");
+
+        var tokenId = parts[0];
+        var secret = parts[1];
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        var user = await _db.AdminUsers.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail && u.IsActive, ct);
+        if (user == null)
+            return new AuthStepResult(false, 400, "Invalid email address. Please verify your email again.");
+
+        var challengeKey = $"localreset:{tokenId}";
+        var challenge = await _db.AdminOtpChallenges
+            .FirstOrDefaultAsync(c => c.AdminUserId == user.Id && c.ChallengeToken == challengeKey && !c.IsUsed, ct);
+
+        if (challenge == null || challenge.ExpiresAtUtc <= DateTime.UtcNow)
+            return new AuthStepResult(false, 400, "Your email verification has expired. Please verify your email again.");
+
+        if (challenge.AttemptCount >= challenge.MaxAttempts)
+            return new AuthStepResult(false, 429, "Maximum reset attempts exceeded. Please verify your email again.");
+
+        if (!SecurityHashing.VerifyOtp(secret, challenge.OtpHash, challenge.OtpSalt))
+        {
+            challenge.AttemptCount++;
+            if (challenge.AttemptCount >= challenge.MaxAttempts) challenge.IsUsed = true;
+            await RecordAuditAsync(user.Email, "LocalPasswordResetFailed", ipAddress, $"Invalid local reset token attempt {challenge.AttemptCount}/{challenge.MaxAttempts}.");
+            await _db.SaveChangesAsync(ct);
+            return new AuthStepResult(false, 401, "Invalid or expired reset session. Please verify your email again.");
+        }
+
+        challenge.IsUsed = true;
+        challenge.UsedAtUtc = DateTime.UtcNow;
+
+        var (hash, salt) = SecurityHashing.HashPassword(request.NewPassword);
+        user.PasswordHash = hash;
+        user.PasswordSalt = salt;
+        user.FailedLoginAttempts = 0;
+        user.LockoutUntilUtc = null;
+
+        await RecordAuditAsync(user.Email, "LocalPasswordResetCompleted", ipAddress, "Admin password reset via local dev email verification.");
+        await _db.SaveChangesAsync(ct);
+
+        return new AuthStepResult(true, 200, "Password reset successfully. You can now sign in with your new password.",
+            new { message = "Password reset successfully. You can now sign in with your new password." });
+    }
+
     private async Task<AuthStepResult?> CheckOtpRateLimitAsync(int adminUserId, string email, string ipAddress)
     {
         var windowStart = DateTime.UtcNow.Subtract(OtpRateWindow);

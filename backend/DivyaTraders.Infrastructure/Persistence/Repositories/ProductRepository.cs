@@ -35,7 +35,9 @@ public class ProductRepository : IProductRepository
 
         if (request.IsActive.HasValue)
         {
-            query = query.Where(p => p.IsActive == request.IsActive.Value);
+            query = request.IsActive.Value
+                ? query.Where(p => p.IsActive && p.Category != null && p.Category.IsActive)
+                : query.Where(p => !p.IsActive);
         }
 
         if (request.IsFeatured.HasValue)
@@ -43,10 +45,26 @@ public class ProductRepository : IProductRepository
             query = query.Where(p => p.IsFeatured == request.IsFeatured.Value);
         }
 
+        if (request.IsOutOfStock.HasValue)
+        {
+            query = query.Where(p => p.IsOutOfStock == request.IsOutOfStock.Value);
+        }
+
+        if (request.Show360View.HasValue)
+        {
+            query = query.Where(p => p.Show360View == request.Show360View.Value);
+        }
+
         if (!string.IsNullOrWhiteSpace(request.Surface))
         {
             var surfaceTerm = request.Surface.Trim();
             query = query.Where(p => p.ApplicationsJson.Contains(surfaceTerm));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Finish))
+        {
+            var finishTerm = request.Finish.Trim();
+            query = query.Where(p => p.FinishesJson.Contains(finishTerm));
         }
 
         if (!string.IsNullOrWhiteSpace(request.Search))
@@ -149,6 +167,50 @@ public class ProductRepository : IProductRepository
             .Take(take)
             .ToListAsync(ct);
 
+    public async Task<(List<string> Finishes, List<string> Applications)> GetFilterMetadataByCategoryAsync(string categorySlug, CancellationToken ct = default)
+    {
+        var slug = categorySlug.Trim().ToLowerInvariant();
+        var rows = await _context.Products
+            .AsNoTracking()
+            .Where(p => p.IsActive && p.Category != null && p.Category.IsActive && p.Category.Slug == slug)
+            .Select(p => new { p.FinishesJson, p.ApplicationsJson })
+            .ToListAsync(ct);
+
+        var finishes = rows
+            .SelectMany(r => DivyaTraders.Application.Common.Helpers.JsonMappingHelper.ParseList(r.FinishesJson))
+            .Where(f => !string.IsNullOrWhiteSpace(f))
+            .Select(f => f.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(f => f)
+            .ToList();
+
+        var applications = rows
+            .SelectMany(r => DivyaTraders.Application.Common.Helpers.JsonMappingHelper.ParseList(r.ApplicationsJson))
+            .Where(a => !string.IsNullOrWhiteSpace(a))
+            .Select(a => a.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(a => a)
+            .ToList();
+
+        return (finishes, applications);
+    }
+
+    public async Task<Dictionary<int, int>> GetSurfaceCategoryCountsAsync(string surfaceName, CancellationToken ct = default)
+    {
+        var term = surfaceName.Trim();
+        var rows = await _context.Products
+            .AsNoTracking()
+            .Where(p => p.IsActive && p.Category != null && p.Category.IsActive && p.ApplicationsJson.Contains(term))
+            .Select(p => new { p.CategoryId, p.ApplicationsJson })
+            .ToListAsync(ct);
+
+        return rows
+            .Where(r => DivyaTraders.Application.Common.Helpers.JsonMappingHelper.ParseList(r.ApplicationsJson)
+                .Any(a => a.Equals(term, StringComparison.OrdinalIgnoreCase)))
+            .GroupBy(r => r.CategoryId)
+            .ToDictionary(g => g.Key, g => g.Count());
+    }
+
     public Task<Dictionary<int, int>> GetActiveCountsByCategoryAsync(CancellationToken ct = default) =>
         _context.Products
             .AsNoTracking()
@@ -232,6 +294,7 @@ public class ProductRepository : IProductRepository
             "dimensions" => isDesc ? query.OrderByDescending(p => p.Dimensions).ThenBy(p => p.Id) : query.OrderBy(p => p.Dimensions).ThenBy(p => p.Id),
             "isactive" => isDesc ? query.OrderByDescending(p => p.IsActive).ThenBy(p => p.Id) : query.OrderBy(p => p.IsActive).ThenBy(p => p.Id),
             "isfeatured" => isDesc ? query.OrderByDescending(p => p.IsFeatured).ThenBy(p => p.Id) : query.OrderBy(p => p.IsFeatured).ThenBy(p => p.Id),
+            "isoutofstock" => isDesc ? query.OrderByDescending(p => p.IsOutOfStock).ThenBy(p => p.Id) : query.OrderBy(p => p.IsOutOfStock).ThenBy(p => p.Id),
             "createdatutc" => isDesc ? query.OrderByDescending(p => p.CreatedAtUtc).ThenBy(p => p.Id) : query.OrderBy(p => p.CreatedAtUtc).ThenBy(p => p.Id),
             "updatedatutc" => isDesc ? query.OrderByDescending(p => p.UpdatedAtUtc).ThenBy(p => p.Id) : query.OrderBy(p => p.UpdatedAtUtc).ThenBy(p => p.Id),
             _ => isDesc ? query.OrderByDescending(p => p.Id) : query.OrderBy(p => p.Id)

@@ -1,3 +1,4 @@
+using DivyaTraders.Application.Common;
 using DivyaTraders.Application.DTOs.Responses.Category;
 using DivyaTraders.Application.DTOs.Responses.Product;
 
@@ -20,6 +21,6 @@ public class SurfaceApplicationResponse
 public class SurfaceDetailResponse
 {
     public SurfaceApplicationResponse Surface { get; set; } = new();
-    public List<ProductResponse> Products { get; set; } = new();
+    public PagedResponse<ProductResponse> Products { get; set; } = new();
     public List<CategoryResponse> RelatedCategories { get; set; } = new();
 }

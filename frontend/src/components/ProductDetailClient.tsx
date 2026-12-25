@@ -15,32 +15,73 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import type { Product } from "@/lib/types";
+import type { PagedResponse, Product } from "@/lib/types";
+import { fetchProductsPage } from "@/lib/api";
 import { ProductInquiryModal } from "./ProductInquiryModal";
 import { BackButton } from "./BackButton";
 import { ProductGalleryShowcase } from "./ProductGalleryShowcase";
+import { PaginationBar } from "./PaginationBar";
+import { CenterTileLoader } from "./CenterTileLoader";
 
 interface ProductDetailClientProps {
   initialProduct: Product;
-  categoryTiles: Product[];
-  visualizerTiles: Product[];
+  categoryTileCount?: number;
+  categoryTiles?: Product[];
 }
 
 export function ProductDetailClient({
   initialProduct,
-  categoryTiles,
-  visualizerTiles,
+  categoryTileCount = 0,
+  categoryTiles: initialCategoryTiles = [],
 }: ProductDetailClientProps) {
   const [product, setProduct] = useState<Product>(initialProduct);
-
-  useEffect(() => {
-    setProduct(initialProduct);
-  }, [initialProduct]);
   const [changeTileDrawerOpen, setChangeTileDrawerOpen] = useState(false);
+  const [drawerPaged, setDrawerPaged] = useState<PagedResponse<Product> | null>(
+    initialCategoryTiles.length > 0
+      ? {
+          items: initialCategoryTiles,
+          pageNumber: 1,
+          pageSize: 15,
+          totalRecords: categoryTileCount || initialCategoryTiles.length,
+          totalPages: Math.max(1, Math.ceil((categoryTileCount || initialCategoryTiles.length) / 15)),
+          hasPreviousPage: false,
+          hasNextPage: (categoryTileCount || initialCategoryTiles.length) > 15,
+        }
+      : null
+  );
+  const [drawerLoading, setDrawerLoading] = useState(false);
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [inquiryDefaultType, setInquiryDefaultType] = useState<"Request a Sample" | "Enquire About This Tile">(
     "Enquire About This Tile"
   );
+
+  useEffect(() => {
+    setProduct(initialProduct);
+    setDrawerPaged(null);
+  }, [initialProduct]);
+
+  const loadDrawerTiles = async (targetPage = 1) => {
+    setDrawerLoading(true);
+    try {
+      const res = await fetchProductsPage({
+        categorySlug: product.categorySlug,
+        pageNumber: targetPage,
+        pageSize: 15,
+        sortBy: "Id",
+        sortDirection: "ASC",
+      });
+      setDrawerPaged(res);
+    } finally {
+      setDrawerLoading(false);
+    }
+  };
+
+  const openChangeTileDrawer = () => {
+    setChangeTileDrawerOpen(true);
+    if (!drawerPaged) {
+      void loadDrawerTiles(1);
+    }
+  };
 
   const handleSelectTile = (nextTile: Product) => {
     setProduct(nextTile);
@@ -71,11 +112,16 @@ export function ProductDetailClient({
             <BackButton fallbackHref={`/collections/${product.categorySlug}`} />
             <button
               type="button"
-              onClick={() => setChangeTileDrawerOpen(true)}
+              onClick={openChangeTileDrawer}
               className="group btn-showroom btn-showroom-gold inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400 shadow-xs"
             >
               <Grid className="w-3.5 h-3.5 transition-transform duration-300 group-hover:rotate-90" />
-              <span>Change Tile ({categoryTiles.length})</span>
+              <span>
+                Change Tile
+                {(drawerPaged?.totalRecords || categoryTileCount) > 0
+                  ? ` (${drawerPaged?.totalRecords || categoryTileCount})`
+                  : ""}
+              </span>
             </button>
             <Link
               href={`/collections/${product.categorySlug}`}
@@ -88,7 +134,7 @@ export function ProductDetailClient({
               <Link
                 href={`/products/${product.slug}/360`}
                 prefetch
-                className="group btn-showroom btn-showroom-360 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-gold-400 text-xs font-bold uppercase tracking-wider shadow-xs"
+                className="group btn-showroom btn-showroom-360 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-gold-600 text-xs font-bold uppercase tracking-wider shadow-xs"
               >
                 <Compass className="w-3.5 h-3.5 transition-transform duration-500 group-hover:rotate-180" />
                 <span>360° View</span>
@@ -107,15 +153,31 @@ export function ProductDetailClient({
           {/* Product Details & CTAs */}
           <div className="lg:col-span-6 flex flex-col justify-between gap-6">
             <div>
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
-                {product.categoryName} · {product.productCode}
-              </span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
+                  {product.categoryName} · {product.productCode}
+                </span>
+                {product.isOutOfStock ? (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-bold uppercase tracking-wider">
+                    Out of Stock
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-700 text-[11px] font-bold uppercase tracking-wider">
+                    In Stock
+                  </span>
+                )}
+              </div>
               <h1 className="font-display text-4xl sm:text-5xl font-semibold text-navy-950 mt-2">
                 {product.name}
               </h1>
               <p className="mt-3 text-slate-600 text-base leading-relaxed">
                 {product.description}
               </p>
+              {product.isOutOfStock && (
+                <div className="mt-4 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800">
+                  This tile design is currently <strong>Out of Stock</strong>. You can still preview it in 360° or submit an inquiry to check the next restock schedule.
+                </div>
+              )}
             </div>
 
             {/* Key Dimensions Strip */}
@@ -199,7 +261,7 @@ export function ProductDetailClient({
                 <Link
                   href={`/products/${product.slug}/360`}
                   prefetch
-                  className="group btn-showroom btn-showroom-360 w-full sm:w-auto flex-1 min-w-[175px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl text-gold-400 font-bold text-xs uppercase tracking-wider shadow-md"
+                  className="group btn-showroom btn-showroom-360 w-full sm:w-auto flex-1 min-w-[175px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl text-gold-600 font-bold text-xs uppercase tracking-wider shadow-xs"
                 >
                   <Compass className="w-4 h-4 transition-transform duration-500 group-hover:rotate-180" />
                   <span>Launch 360° View</span>
@@ -222,7 +284,7 @@ export function ProductDetailClient({
                   setInquiryDefaultType("Enquire About This Tile");
                   setInquiryOpen(true);
                 }}
-                className="group btn-showroom btn-showroom-navy flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-navy-900 text-white font-bold text-xs uppercase tracking-wider hover:bg-navy-800 shadow-md"
+                className="group btn-showroom btn-showroom-outline flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border border-stone-300 bg-white text-navy-950 font-bold text-xs uppercase tracking-wider shadow-xs"
               >
                 <Mail className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 <span>Enquire About This Tile</span>
@@ -286,9 +348,9 @@ export function ProductDetailClient({
       {changeTileDrawerOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-navy-950/60 backdrop-blur-xs">
           <div className="bg-white w-full max-w-md h-full shadow-2xl border-l border-stone-200 flex flex-col">
-            <div className="p-5 bg-navy-900 text-white flex items-center justify-between">
+            <div className="p-5 bg-[#f4efe7] border-b border-stone-200 text-navy-950 flex items-center justify-between">
               <div>
-                <p className="text-[11px] uppercase tracking-widest text-gold-400 font-semibold">
+                <p className="text-[11px] uppercase tracking-widest text-gold-600 font-semibold">
                   {product.categoryName}
                 </p>
                 <h3 className="font-display text-2xl font-semibold">Change Tile Design</h3>
@@ -296,7 +358,7 @@ export function ProductDetailClient({
               <button
                 type="button"
                 onClick={() => setChangeTileDrawerOpen(false)}
-                className="p-2 rounded-lg text-stone-300 hover:text-white hover:bg-white/10"
+                className="p-2 rounded-lg text-slate-600 hover:text-navy-950 hover:bg-white/80"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -304,39 +366,75 @@ export function ProductDetailClient({
 
             <div className="p-4 flex-1 overflow-y-auto space-y-3">
               <p className="text-xs text-slate-500 px-1">
-                All tiles in this collection — select any tile to inspect its specs and preview it in 360°.
+                Browse tiles in this collection — loaded on demand (15 per page).
               </p>
-              {categoryTiles.map((tile) => {
-                const isSelected = tile.id === product.id;
-                return (
-                  <button
-                    key={tile.id}
-                    type="button"
-                    onClick={() => handleSelectTile(tile)}
-                    className={`w-full flex items-center gap-3.5 p-3 rounded-xl border text-left transition-all ${
-                      isSelected
-                        ? "border-gold-500 bg-gold-100/50 shadow-xs"
-                        : "border-stone-200 hover:border-navy-900/40 hover:bg-stone-50"
-                    }`}
-                  >
-                    <img
-                      src={tile.primaryImageUrl}
-                      alt={tile.name}
-                      className="w-16 h-16 rounded-lg object-cover border border-stone-200 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <span className="text-[10px] font-mono text-slate-500">{tile.productCode}</span>
-                      <p className="font-display text-lg font-semibold text-navy-950 truncate">{tile.name}</p>
-                      <p className="text-xs text-slate-600 truncate">{tile.dimensions}</p>
+              {drawerLoading && !drawerPaged ? (
+                <div className="py-16 flex justify-center">
+                  <CenterTileLoader compact label="Loading Collection..." />
+                </div>
+              ) : (
+                <>
+                  {(drawerPaged?.items || []).map((tile) => {
+                    const isSelected = tile.id === product.id;
+                    return (
+                      <button
+                        key={tile.id}
+                        type="button"
+                        onClick={() => handleSelectTile(tile)}
+                        className={`w-full flex items-center gap-3.5 p-3 rounded-xl border text-left transition-all ${
+                          isSelected
+                            ? "border-gold-500 bg-gold-100/50 shadow-xs"
+                            : "border-stone-200 hover:border-navy-900/40 hover:bg-stone-50"
+                        } ${drawerLoading ? "opacity-60" : ""}`}
+                      >
+                        <img
+                          src={tile.primaryImageUrl}
+                          alt={tile.name}
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.style.visibility = "hidden";
+                          }}
+                          className="w-16 h-16 rounded-lg object-cover border border-stone-200 bg-stone-100 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-mono text-slate-500">{tile.productCode}</span>
+                            {tile.isOutOfStock && (
+                              <span className="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold uppercase">
+                                Out of Stock
+                              </span>
+                            )}
+                          </div>
+                          <p className="font-display text-lg font-semibold text-navy-950 truncate">{tile.name}</p>
+                          <p className="text-xs text-slate-600 truncate">{tile.dimensions}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+
+                  {drawerPaged && drawerPaged.totalPages > 1 && (
+                    <div className="pt-2">
+                      <PaginationBar
+                        pageNumber={drawerPaged.pageNumber}
+                        pageSize={15}
+                        totalRecords={drawerPaged.totalRecords}
+                        totalPages={drawerPaged.totalPages}
+                        hasPreviousPage={drawerPaged.hasPreviousPage}
+                        hasNextPage={drawerPaged.hasNextPage}
+                        loading={drawerLoading}
+                        onPageChange={(p) => void loadDrawerTiles(p)}
+                        itemLabel="tiles"
+                        compact
+                      />
                     </div>
-                  </button>
-                );
-              })}
+                  )}
+                </>
+              )}
 
               <div className="pt-4 border-t border-stone-200">
                 <Link
                   href={`/collections/${product.categorySlug}`}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-lg bg-navy-900 text-white text-xs font-semibold uppercase tracking-wider hover:bg-navy-800"
+                  className="btn-showroom btn-showroom-gold w-full inline-flex items-center justify-center gap-2 py-3 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400"
                 >
                   Open Full {product.categoryName} Page
                 </Link>

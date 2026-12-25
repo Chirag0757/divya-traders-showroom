@@ -37,7 +37,7 @@ public class ProductService : IProductService
     public async Task<PagedResponse<ProductResponse>> GetPagedAsync(GetProductsRequest request, CancellationToken ct = default)
     {
         var version = await _cache.GetVersionAsync(CacheKeys.ProductsListVersion, ct);
-        var cacheKey = $"{CacheKeys.ProductsPrefix}:v{version}:p{request.PageNumber}:s{request.PageSize}:c{request.CategoryId}:cs{request.CategorySlug}:sf{request.Surface}:a{request.IsActive}:f{request.IsFeatured}:q{request.Search}:sb{request.SortBy}:sd{request.SortDirection}";
+        var cacheKey = $"{CacheKeys.ProductsPrefix}:v{version}:p{request.PageNumber}:s{request.PageSize}:c{request.CategoryId}:cs{request.CategorySlug}:sf{request.Surface}:fn{request.Finish}:v360{request.Show360View}:a{request.IsActive}:f{request.IsFeatured}:oos{request.IsOutOfStock}:q{request.Search}:sb{request.SortBy}:sd{request.SortDirection}";
 
         return await _cache.GetOrSetAsync(cacheKey, async () =>
         {
@@ -72,14 +72,13 @@ public class ProductService : IProductService
         var product = await _productRepository.GetBySlugAsync(slug, activeOnly: true, ct)
             ?? throw new NotFoundException("Tile product not found.");
 
-        var relatedInCategory = await _productRepository.GetRelatedInCategoryAsync(product.CategoryId, product.Id, 24, ct);
-        var visualizerTiles = await _productRepository.GetVisualizerTilesAsync(24, ct);
+        // Lightweight COUNT(*) only; "Change Tile" drawers lazy-load paginated tiles on demand
+        var categoryTileCount = await _productRepository.CountByCategoryAsync(product.CategoryId, includeDeleted: false, ct);
 
         var detail = new ProductDetailResponse
         {
             Product = _mapper.Map<ProductResponse>(product),
-            CategoryTiles = _mapper.Map<List<ProductResponse>>(relatedInCategory),
-            VisualizerTiles = _mapper.Map<List<ProductResponse>>(visualizerTiles)
+            CategoryTileCount = categoryTileCount
         };
 
         await _cache.SetAsync(cacheKey, detail, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);
@@ -161,12 +160,13 @@ public class ProductService : IProductService
         if (request.IsActive.HasValue) product.IsActive = request.IsActive.Value;
         if (request.Show360View.HasValue) product.Show360View = request.Show360View.Value;
         if (request.IsFeatured.HasValue) product.IsFeatured = request.IsFeatured.Value;
+        if (request.IsOutOfStock.HasValue) product.IsOutOfStock = request.IsOutOfStock.Value;
         product.UpdatedAtUtc = DateTime.UtcNow;
 
         await _productRepository.UpdateAsync(product, ct);
         await InvalidateProductCachesAsync(product.Id, product.Slug, ct);
 
-        return new { product.Id, product.IsActive, product.Show360View, product.IsFeatured };
+        return new { product.Id, product.IsActive, product.Show360View, product.IsFeatured, product.IsOutOfStock };
     }
 
     public async Task DeleteAsync(int id, CancellationToken ct = default)

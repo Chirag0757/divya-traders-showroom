@@ -50,6 +50,7 @@ export interface Product {
   defaultScene360: string;
   isActive: boolean;
   isFeatured: boolean;
+  isOutOfStock: boolean;
   createdAtUtc: string;
   updatedAtUtc: string;
 }
