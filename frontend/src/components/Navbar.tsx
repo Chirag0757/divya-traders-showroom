@@ -172,22 +172,26 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
               </Link>
 
               {collectionsOpen && (
-                <div className="absolute left-0 top-full pt-2 w-80 z-50">
-                  <div className="bg-white rounded-xl shadow-2xl border border-stone-200 overflow-hidden p-2">
-                    <div className="px-3 py-2 text-[11px] uppercase tracking-widest font-semibold text-gold-600 border-b border-stone-100 mb-1">
+                <div className="absolute left-0 top-full pt-2 w-[21rem] z-50">
+                  <div className="bg-white rounded-xl shadow-2xl border border-stone-200 overflow-hidden p-2.5">
+                    <div className="px-3 py-2 text-[11px] uppercase tracking-widest font-semibold text-gold-600 border-b border-stone-100 mb-2">
                       Tile Collections
                     </div>
-                    <div className="max-h-80 overflow-y-auto divide-y divide-stone-100">
+                    <div className="max-h-[21rem] overflow-y-auto collections-scroll pr-2 space-y-1.5">
                       {categories.map((cat) => (
                         <Link
                           key={cat.id}
                           href={`/collections/${cat.slug}`}
-                          className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-stone-50 transition-colors group"
+                          prefetch
+                          className="flex items-center gap-3 px-2.5 py-2 rounded-lg border border-transparent hover:border-stone-200/80 hover:bg-stone-50 transition-colors group"
                         >
                           <img
                             src={cat.imageUrl}
                             alt={cat.name}
-                            className="w-10 h-10 rounded-md object-cover border border-stone-200 shrink-0"
+                            onError={(e) => {
+                              e.currentTarget.style.visibility = "hidden";
+                            }}
+                            className="w-10 h-10 rounded-md object-cover border border-stone-200 shrink-0 bg-stone-100"
                           />
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-semibold text-navy-900 group-hover:text-gold-600 truncate">
@@ -195,13 +199,13 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
                             </p>
                             <p className="text-xs text-slate-500">{cat.productCount} designs</p>
                           </div>
-                          <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-gold-600 group-hover:translate-x-0.5 transition-all" />
+                          <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0 group-hover:text-gold-600 group-hover:translate-x-0.5 transition-all" />
                         </Link>
                       ))}
                     </div>
                     <Link
                       href="/collections"
-                      className="mt-1.5 flex items-center justify-center gap-1.5 w-full py-2.5 bg-navy-900 text-white text-xs font-semibold tracking-wider uppercase rounded-lg hover:bg-navy-800 transition-colors"
+                      className="mt-2.5 flex items-center justify-center gap-1.5 w-full py-2.5 bg-navy-900 text-white text-xs font-semibold tracking-wider uppercase rounded-lg hover:bg-navy-800 transition-colors"
                     >
                       View All Collections
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -252,12 +256,6 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
                       className="block px-3.5 py-2.5 rounded-lg text-sm font-medium text-navy-900 hover:bg-stone-50 hover:text-gold-600 transition-colors"
                     >
                       Installation Guide
-                    </Link>
-                    <Link
-                      href="/catalog"
-                      className="block px-3.5 py-2.5 rounded-lg text-sm font-medium text-navy-900 hover:bg-stone-50 hover:text-gold-600 transition-colors"
-                    >
-                      Interactive Tile Catalog
                     </Link>
                     <Link
                       href="/services"
@@ -404,12 +402,12 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
               <ChevronDown className={`w-4 h-4 transition-transform ${mobileCollectionsOpen ? "rotate-180" : ""}`} />
             </button>
             {mobileCollectionsOpen && (
-              <div className="pl-4 space-y-1 mt-1 border-l-2 border-gold-500/40 ml-3">
+              <div className="pl-4 pr-2 space-y-1 mt-1 border-l-2 border-gold-500/40 ml-3 max-h-64 overflow-y-auto collections-scroll">
                 {categories.map((c) => (
                   <Link
                     key={c.id}
                     href={`/collections/${c.slug}`}
-                    className="block px-3 py-2 text-sm text-slate-700 hover:text-navy-900"
+                    className="block px-3 py-2 rounded-md text-sm text-slate-700 hover:bg-stone-50 hover:text-navy-900"
                   >
                     {c.name}
                   </Link>
@@ -437,9 +435,6 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
                 </Link>
                 <Link href="/resources/installation-guide" className="block px-3 py-2 text-sm text-slate-700">
                   Installation Guide
-                </Link>
-                <Link href="/resources/catalog" className="block px-3 py-2 text-sm text-slate-700">
-                  Product Catalog
                 </Link>
                 <Link href="/services" className="block px-3 py-2 text-sm text-slate-700">
                   PACARD Services

@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import {
   BarChart3,
   ExternalLink,
@@ -14,11 +16,31 @@ import {
 import { apiFetchData } from "@/lib/api";
 import type { Category, DashboardStats, PagedResponse } from "@/lib/types";
 import { AdminLoginGate, type AdminSession } from "@/components/admin/AdminLoginGate";
-import { AdminDashboardTab } from "@/components/admin/AdminDashboardTab";
-import { AdminCatalogManagerTab } from "@/components/admin/AdminCatalogManagerTab";
-import { AdminInquiriesTab } from "@/components/admin/AdminInquiriesTab";
-import { AdminCmsTab } from "@/components/admin/AdminCmsTab";
 import { AdminPaginationBar } from "@/components/admin/AdminPaginationBar";
+import { CenterTileLoader } from "@/components/CenterTileLoader";
+
+const tabFallback = () => (
+  <div className="py-16 flex justify-center">
+    <CenterTileLoader compact label="Loading section..." />
+  </div>
+);
+
+const AdminDashboardTab = dynamic(
+  () => import("@/components/admin/AdminDashboardTab").then((m) => m.AdminDashboardTab),
+  { ssr: false, loading: tabFallback }
+);
+const AdminCatalogManagerTab = dynamic(
+  () => import("@/components/admin/AdminCatalogManagerTab").then((m) => m.AdminCatalogManagerTab),
+  { ssr: false, loading: tabFallback }
+);
+const AdminInquiriesTab = dynamic(
+  () => import("@/components/admin/AdminInquiriesTab").then((m) => m.AdminInquiriesTab),
+  { ssr: false, loading: tabFallback }
+);
+const AdminCmsTab = dynamic(
+  () => import("@/components/admin/AdminCmsTab").then((m) => m.AdminCmsTab),
+  { ssr: false, loading: tabFallback }
+);
 
 type TabId = "dashboard" | "catalog-mgr" | "inquiries" | "cms" | "security";
 
@@ -53,6 +75,7 @@ const EMPTY_PAGED = <T,>(pageSize: number): PagedResponse<T> => ({
 });
 
 export default function AdminPage() {
+  const router = useRouter();
   const [session, setSession] = useState<AdminSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [tab, setTab] = useState<TabId>("dashboard");
@@ -121,6 +144,12 @@ export default function AdminPage() {
       setSession(null);
     }
   }, [session?.token]);
+
+  const refreshAfterMutation = useCallback(async () => {
+    await fetch("/revalidate-showroom", { method: "POST" }).catch(() => {});
+    router.refresh();
+    await loadSummary();
+  }, [loadSummary, router]);
 
   const loadAuditLogs = useCallback(async () => {
     if (!session?.token) return;
@@ -273,14 +302,14 @@ export default function AdminPage() {
             token={session.token}
             categories={categories}
             totalProductsCount={stats?.totalProducts ?? 0}
-            onRefresh={loadSummary}
+            onRefresh={refreshAfterMutation}
           />
         )}
         {tab === "inquiries" && (
-          <AdminInquiriesTab token={session.token} onRefresh={loadSummary} />
+          <AdminInquiriesTab token={session.token} onRefresh={refreshAfterMutation} />
         )}
         {tab === "cms" && (
-          <AdminCmsTab token={session.token} onRefresh={loadSummary} />
+          <AdminCmsTab token={session.token} onRefresh={refreshAfterMutation} />
         )}
         {tab === "security" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -65,25 +65,42 @@ public class CategoryService : ICategoryService
         return dto;
     }
 
-    public async Task<CategoryDetailResponse> GetBySlugAsync(string slug, CancellationToken ct = default)
+    public async Task<CategoryDetailResponse> GetBySlugAsync(string slug, int pageNumber = 1, int pageSize = 15, CancellationToken ct = default)
     {
+        var safePage = pageNumber < 1 ? 1 : pageNumber;
+        var safeSize = pageSize < 1 ? 15 : (pageSize > PaginationRequest.MaxPageSize ? PaginationRequest.MaxPageSize : pageSize);
+
         var catVersion = await _cache.GetVersionAsync(CacheKeys.CategoriesListVersion, ct);
         var prodVersion = await _cache.GetVersionAsync(CacheKeys.ProductsListVersion, ct);
-        var cacheKey = $"{CacheKeys.CategoryBySlug(slug)}:cv{catVersion}:pv{prodVersion}";
+        var cacheKey = $"{CacheKeys.CategoryBySlug(slug)}:cv{catVersion}:pv{prodVersion}:p{safePage}:s{safeSize}";
         var cached = await _cache.GetAsync<CategoryDetailResponse>(cacheKey, ct);
         if (cached != null) return cached;
 
         var category = await _categoryRepository.GetBySlugAsync(slug, activeOnly: true, ct)
             ?? throw new NotFoundException("Collection not found.");
 
-        var products = await _productRepository.GetActiveForShowroomAsync(categorySlug: category.Slug, featured: null, ct);
+        var pagedReq = new DivyaTraders.Application.DTOs.Requests.Product.GetProductsRequest
+        {
+            CategorySlug = category.Slug,
+            IsActive = true,
+            PageNumber = safePage,
+            PageSize = safeSize,
+            SortBy = "Id",
+            SortDirection = "ASC"
+        };
+
+        var (pageItems, totalCount) = await _productRepository.GetPagedAsync(pagedReq, ct);
+        var (finishes, applications) = await _productRepository.GetFilterMetadataByCategoryAsync(category.Slug, ct);
+
         var catDto = _mapper.Map<CategoryResponse>(category);
-        catDto.ProductCount = products.Count;
+        catDto.ProductCount = totalCount;
 
         var detail = new CategoryDetailResponse
         {
             Category = catDto,
-            Products = _mapper.Map<List<ProductResponse>>(products)
+            Products = PagedResponse<ProductResponse>.Create(_mapper.Map<List<ProductResponse>>(pageItems), totalCount, safePage, safeSize),
+            AvailableFinishes = finishes,
+            AvailableApplications = applications
         };
 
         await _cache.SetAsync(cacheKey, detail, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);

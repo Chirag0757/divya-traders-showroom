@@ -70,37 +70,45 @@ public class ShowroomService : IShowroomService
             };
         }, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);
 
-    public async Task<PagedResponse<SurfaceApplicationResponse>> GetPagedSurfacesAsync(PaginationRequest request, CancellationToken ct = default)
+    public async Task<PagedResponse<SurfaceApplicationResponse>> GetPagedSurfacesAsync(PaginationRequest request, bool? isActive = null, CancellationToken ct = default)
     {
-        var (items, totalRecords) = await _contentRepository.GetPagedSurfacesAsync(request, ct);
+        var (items, totalRecords) = await _contentRepository.GetPagedSurfacesAsync(request, isActive, ct);
         return PagedResponse<SurfaceApplicationResponse>.Create(_mapper.Map<List<SurfaceApplicationResponse>>(items), totalRecords, request.PageNumber, request.PageSize);
     }
 
-    public async Task<SurfaceDetailResponse> GetSurfaceBySlugAsync(string slug, CancellationToken ct = default)
+    public async Task<SurfaceDetailResponse> GetSurfaceBySlugAsync(string slug, int pageNumber = 1, int pageSize = 10, CancellationToken ct = default)
     {
+        var safePage = pageNumber < 1 ? 1 : pageNumber;
+        var safeSize = pageSize < 1 ? 10 : (pageSize > PaginationRequest.MaxPageSize ? PaginationRequest.MaxPageSize : pageSize);
+
         var surfVersion = await _cache.GetVersionAsync(CacheKeys.SurfacesListVersion, ct);
         var prodVersion = await _cache.GetVersionAsync(CacheKeys.ProductsListVersion, ct);
-        var cacheKey = $"{CacheKeys.SurfaceBySlug(slug)}:sv{surfVersion}:pv{prodVersion}";
+        var cacheKey = $"{CacheKeys.SurfaceBySlug(slug)}:sv{surfVersion}:pv{prodVersion}:p{safePage}:s{safeSize}";
         var cached = await _cache.GetAsync<SurfaceDetailResponse>(cacheKey, ct);
         if (cached != null) return cached;
 
         var surface = await _contentRepository.GetSurfaceBySlugAsync(slug, activeOnly: true, ct)
             ?? throw new NotFoundException("Surface application not found.");
 
-        var allActiveProducts = await _productRepository.GetActiveForShowroomAsync(null, null, ct);
-        var matchingProducts = allActiveProducts
-            .Where(p => JsonMappingHelper.ParseList(p.ApplicationsJson)
-                .Any(a => a.Equals(surface.Name, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
+        var pagedReq = new DivyaTraders.Application.DTOs.Requests.Product.GetProductsRequest
+        {
+            Surface = surface.Name,
+            IsActive = true,
+            PageNumber = safePage,
+            PageSize = safeSize,
+            SortBy = "Id",
+            SortDirection = "ASC"
+        };
+        var (pageItems, totalCount) = await _productRepository.GetPagedAsync(pagedReq, ct);
+        var categoryCounts = await _productRepository.GetSurfaceCategoryCountsAsync(surface.Name, ct);
+        var activeCategories = await _categoryRepository.GetAllAsync(activeOnly: true, featuredOnly: false, ct);
 
-        var relatedCategories = matchingProducts
-            .Where(p => p.Category != null)
-            .Select(p => p.Category!)
-            .DistinctBy(c => c.Id)
+        var relatedCategories = activeCategories
+            .Where(c => categoryCounts.ContainsKey(c.Id))
             .Select(c =>
             {
                 var dto = _mapper.Map<CategoryResponse>(c);
-                dto.ProductCount = matchingProducts.Count(p => p.CategoryId == c.Id);
+                dto.ProductCount = categoryCounts[c.Id];
                 return dto;
             })
             .ToList();
@@ -108,12 +116,43 @@ public class ShowroomService : IShowroomService
         var detail = new SurfaceDetailResponse
         {
             Surface = _mapper.Map<SurfaceApplicationResponse>(surface),
-            Products = _mapper.Map<List<ProductResponse>>(matchingProducts),
+            Products = PagedResponse<ProductResponse>.Create(_mapper.Map<List<ProductResponse>>(pageItems), totalCount, safePage, safeSize),
             RelatedCategories = relatedCategories
         };
 
         await _cache.SetAsync(cacheKey, detail, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);
         return detail;
+    }
+
+    public async Task<SurfaceApplicationResponse> CreateSurfaceAsync(CreateSurfaceRequest request, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(request.Name))
+            throw new BusinessValidationException("Surface name is required.");
+
+        var slug = string.IsNullOrWhiteSpace(request.Slug)
+            ? JsonMappingHelper.Slugify(request.Name)
+            : JsonMappingHelper.Slugify(request.Slug);
+
+        if (await _contentRepository.SurfaceSlugExistsAsync(slug, null, ct))
+            throw new ConflictException($"A surface with slug '{slug}' already exists.");
+
+        var entity = new SurfaceApplication
+        {
+            Name = request.Name.Trim(),
+            Slug = slug,
+            Tagline = (request.Tagline ?? string.Empty).Trim(),
+            Description = (request.Description ?? string.Empty).Trim(),
+            ImageUrl = (request.ImageUrl ?? string.Empty).Trim(),
+            RecommendedSpecsJson = JsonMappingHelper.Serialize(request.RecommendedSpecs ?? new List<string>()),
+            Scene360Id = string.IsNullOrWhiteSpace(request.Scene360Id) ? "living-room" : request.Scene360Id.Trim(),
+            IsActive = request.IsActive,
+            DisplayOrder = request.DisplayOrder
+        };
+
+        var created = await _contentRepository.AddSurfaceAsync(entity, ct);
+        await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
+        await _cache.IncrementVersionAsync(CacheKeys.SurfacesListVersion, ct);
+        return _mapper.Map<SurfaceApplicationResponse>(created);
     }
 
     public async Task<SurfaceApplicationResponse> UpdateSurfaceAsync(int id, UpdateSurfaceRequest request, CancellationToken ct = default)
@@ -122,13 +161,17 @@ public class ShowroomService : IShowroomService
             ?? throw new NotFoundException("Surface application not found.");
 
         var oldSlug = s.Slug;
+        var newSlug = string.IsNullOrWhiteSpace(request.Slug) ? JsonMappingHelper.Slugify(request.Name) : JsonMappingHelper.Slugify(request.Slug);
+        if (await _contentRepository.SurfaceSlugExistsAsync(newSlug, id, ct))
+            throw new ConflictException($"Another surface already uses slug '{newSlug}'.");
+
         _mapper.Map(request, s);
         s.Name = request.Name.Trim();
-        s.Slug = string.IsNullOrWhiteSpace(request.Slug) ? JsonMappingHelper.Slugify(request.Name) : JsonMappingHelper.Slugify(request.Slug);
+        s.Slug = newSlug;
         s.Tagline = (request.Tagline ?? string.Empty).Trim();
         s.Description = (request.Description ?? string.Empty).Trim();
         s.ImageUrl = (request.ImageUrl ?? string.Empty).Trim();
-        s.Scene360Id = (request.Scene360Id ?? string.Empty).Trim();
+        s.Scene360Id = string.IsNullOrWhiteSpace(request.Scene360Id) ? "living-room" : request.Scene360Id.Trim();
 
         await _contentRepository.UpdateSurfaceAsync(s, ct);
         await _cache.RemoveAsync(CacheKeys.SurfaceBySlug(oldSlug), ct);
@@ -136,6 +179,17 @@ public class ShowroomService : IShowroomService
         await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
         await _cache.IncrementVersionAsync(CacheKeys.SurfacesListVersion, ct);
         return _mapper.Map<SurfaceApplicationResponse>(s);
+    }
+
+    public async Task DeleteSurfaceAsync(int id, CancellationToken ct = default)
+    {
+        var s = await _contentRepository.GetSurfaceByIdAsync(id, ct)
+            ?? throw new NotFoundException("Surface application not found.");
+
+        await _contentRepository.DeleteSurfaceAsync(s, ct);
+        await _cache.RemoveAsync(CacheKeys.SurfaceBySlug(s.Slug), ct);
+        await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
+        await _cache.IncrementVersionAsync(CacheKeys.SurfacesListVersion, ct);
     }
 
     public async Task<UnifiedSearchResponse> UnifiedSearchAsync(string? query, CancellationToken ct = default)
@@ -220,21 +274,21 @@ public class ShowroomService : IShowroomService
         await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
     }
 
-    public async Task<PagedResponse<TileFeature>> GetPagedFeaturesAsync(PaginationRequest request, CancellationToken ct = default)
+    public async Task<PagedResponse<TileFeature>> GetPagedFeaturesAsync(PaginationRequest request, bool? isActive = null, CancellationToken ct = default)
     {
-        var (items, totalRecords) = await _contentRepository.GetPagedFeaturesAsync(request, ct);
+        var (items, totalRecords) = await _contentRepository.GetPagedFeaturesAsync(request, isActive, ct);
         return PagedResponse<TileFeature>.Create(items, totalRecords, request.PageNumber, request.PageSize);
     }
 
-    public async Task<PagedResponse<AchievementStat>> GetPagedAchievementsAsync(PaginationRequest request, CancellationToken ct = default)
+    public async Task<PagedResponse<AchievementStat>> GetPagedAchievementsAsync(PaginationRequest request, bool? isActive = null, CancellationToken ct = default)
     {
-        var (items, totalRecords) = await _contentRepository.GetPagedAchievementsAsync(request, ct);
+        var (items, totalRecords) = await _contentRepository.GetPagedAchievementsAsync(request, isActive, ct);
         return PagedResponse<AchievementStat>.Create(items, totalRecords, request.PageNumber, request.PageSize);
     }
 
-    public async Task<PagedResponse<HeroBanner>> GetPagedBannersAsync(PaginationRequest request, CancellationToken ct = default)
+    public async Task<PagedResponse<HeroBanner>> GetPagedBannersAsync(PaginationRequest request, bool? isActive = null, CancellationToken ct = default)
     {
-        var (items, totalRecords) = await _contentRepository.GetPagedBannersAsync(request, ct);
+        var (items, totalRecords) = await _contentRepository.GetPagedBannersAsync(request, isActive, ct);
         return PagedResponse<HeroBanner>.Create(items, totalRecords, request.PageNumber, request.PageSize);
     }
 

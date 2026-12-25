@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
-import { Clock, Mail, MapPin, Phone } from "lucide-react";
-import { fetchContentBlock } from "@/lib/api";
+import { Clock, Mail, MapPin, Phone, Users } from "lucide-react";
+import { fetchContentBlock } from "@/lib/server-api";
 import { ContactFormClient } from "@/components/ContactFormClient";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,7 @@ export default async function ContactPage() {
     tradePhone?: string;
     email?: string;
     hours?: string;
+    partners?: { name: string; phone?: string }[];
   } = {};
 
   if (block?.contentJson) {
@@ -29,6 +30,11 @@ export default async function ContactPage() {
       info = {};
     }
   }
+
+  const partners = Array.isArray(info.partners)
+    ? info.partners.filter((p) => p && (p.name?.trim() || p.phone?.trim()))
+    : [];
+  const toTelHref = (value: string) => `tel:${value.replace(/[^+\d]/g, "")}`;
 
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
@@ -58,26 +64,78 @@ export default async function ContactPage() {
               </div>
 
               <div className="space-y-4 text-sm text-stone-200">
-                <div className="flex items-start gap-3">
-                  <MapPin className="w-5 h-5 text-gold-400 shrink-0 mt-0.5" />
-                  <span>{info.address || "Plot 42, Ceramic & Design Avenue, Phase II, Ahmedabad 380015"}</span>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Phone className="w-5 h-5 text-gold-400 shrink-0 mt-0.5" />
-                  <div>
-                    <p>Showroom: {info.phone || "+91 79 4800 2490"}</p>
-                    <p className="text-stone-400 text-xs mt-0.5">Trade / PACARD: {info.tradePhone || "+91 98250 11842"}</p>
+                {info.address && (
+                  <div className="flex items-start gap-3">
+                    <MapPin className="w-5 h-5 text-gold-400 shrink-0 mt-0.5" />
+                    <span>{info.address}</span>
+                  </div>
+                )}
+                {(info.phone || info.tradePhone) && (
+                  <div className="flex items-start gap-3">
+                    <Phone className="w-5 h-5 text-gold-400 shrink-0 mt-0.5" />
+                    <div>
+                      {info.phone && (
+                        <p>
+                          Showroom:{" "}
+                          <a href={toTelHref(info.phone)} className="hover:text-gold-400 transition-colors">
+                            {info.phone}
+                          </a>
+                        </p>
+                      )}
+                      {info.tradePhone && (
+                        <p className="text-stone-400 text-xs mt-0.5">
+                          Trade / PACARD:{" "}
+                          <a href={toTelHref(info.tradePhone)} className="hover:text-gold-400 transition-colors">
+                            {info.tradePhone}
+                          </a>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {info.email && (
+                  <div className="flex items-center gap-3">
+                    <Mail className="w-5 h-5 text-gold-400 shrink-0" />
+                    <a href={`mailto:${info.email}`} className="hover:text-gold-400 transition-colors">
+                      {info.email}
+                    </a>
+                  </div>
+                )}
+                {info.hours && (
+                  <div className="flex items-start gap-3">
+                    <Clock className="w-5 h-5 text-gold-400 shrink-0 mt-0.5" />
+                    <span>{info.hours}</span>
+                  </div>
+                )}
+              </div>
+
+              {partners.length > 0 && (
+                <div className="pt-5 border-t border-white/15 space-y-3">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-gold-400">
+                    <Users className="w-4 h-4" />
+                    <span>Partners</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {partners.map((partner, idx) => (
+                      <div
+                        key={`${partner.name}-${idx}`}
+                        className="rounded-xl bg-white/5 border border-white/10 px-4 py-3 space-y-1"
+                      >
+                        <p className="text-sm font-semibold text-white">{partner.name}</p>
+                        {partner.phone && (
+                          <a
+                            href={toTelHref(partner.phone)}
+                            className="inline-flex items-center gap-1.5 text-xs text-stone-300 hover:text-gold-400 transition-colors font-mono"
+                          >
+                            <Phone className="w-3.5 h-3.5 text-gold-400 shrink-0" />
+                            <span>{partner.phone}</span>
+                          </a>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Mail className="w-5 h-5 text-gold-400 shrink-0" />
-                  <span>{info.email || "showroom@divyatraders.com"}</span>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Clock className="w-5 h-5 text-gold-400 shrink-0 mt-0.5" />
-                  <span>{info.hours || "Monday – Saturday: 10:00 AM – 7:30 PM"}</span>
-                </div>
-              </div>
+              )}
             </div>
           </div>
 

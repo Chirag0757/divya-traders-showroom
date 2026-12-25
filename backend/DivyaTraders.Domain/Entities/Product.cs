@@ -43,6 +43,7 @@ public class Product : IAuditableEntity, ISoftDeletable
 
     public bool IsActive { get; set; } = true;
     public bool IsFeatured { get; set; }
+    public bool IsOutOfStock { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAtUtc { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;

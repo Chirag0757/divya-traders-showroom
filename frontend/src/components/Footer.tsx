@@ -20,6 +20,7 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
     address?: string;
     phone?: string;
     email?: string;
+    partners?: { name: string; phone?: string }[];
   } = {};
   if (contactBlock?.contentJson) {
     try {
@@ -28,6 +29,10 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
       contactInfo = {};
     }
   }
+  const partners = Array.isArray(contactInfo.partners)
+    ? contactInfo.partners.filter((p) => p && (p.name?.trim() || p.phone?.trim()))
+    : [];
+  const toTelHref = (value: string) => `tel:${value.replace(/[^+\d]/g, "")}`;
 
   return (
     <footer className="bg-navy-950 text-stone-300 border-t border-navy-800">
@@ -84,39 +89,25 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
               Collections &amp; Surfaces
             </h3>
             <ul className="space-y-2.5 text-sm">
-              {(categories.length > 0
-                ? categories.slice(0, 6)
-                : [
-                    { name: "Marble-Look Tiles", slug: "marble-look-tiles" },
-                    { name: "Wood-Look Tiles", slug: "wood-look-tiles" },
-                    { name: "Stone-Look Tiles", slug: "stone-look-tiles" },
-                    { name: "Concrete-Look Tiles", slug: "concrete-look-tiles" },
-                  ]
-              ).map((c) => (
+              {categories.slice(0, 6).map((c) => (
                 <li key={c.slug}>
                   <Link href={`/collections/${c.slug}`} className="hover:text-white transition-colors">
                     {c.name}
                   </Link>
                 </li>
               ))}
-              <li className="pt-2 border-t border-navy-800">
-                {(surfaces.length > 0
-                  ? surfaces.map((s) => ({ name: s.name, slug: s.slug }))
-                  : [
-                      { name: "Floor", slug: "floor" },
-                      { name: "Wall", slug: "wall" },
-                      { name: "Garden", slug: "garden" },
-                      { name: "Terrace", slug: "terrace" },
-                    ]
-                ).map((s, idx) => (
-                  <React.Fragment key={s.slug}>
-                    {idx > 0 && " · "}
-                    <Link href={`/surfaces/${s.slug}`} className="text-stone-400 hover:text-gold-400 text-xs uppercase tracking-wider">
-                      {s.name}
-                    </Link>
-                  </React.Fragment>
-                ))}
-              </li>
+              {surfaces.length > 0 && (
+                <li className="pt-2 border-t border-navy-800">
+                  {surfaces.map((s, idx) => (
+                    <React.Fragment key={s.slug}>
+                      {idx > 0 && " · "}
+                      <Link href={`/surfaces/${s.slug}`} className="text-stone-400 hover:text-gold-400 text-xs uppercase tracking-wider">
+                        {s.name}
+                      </Link>
+                    </React.Fragment>
+                  ))}
+                </li>
+              )}
             </ul>
           </div>
 
@@ -131,18 +122,49 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
               <li><Link href="/catalog" className="hover:text-white transition-colors">Interactive Catalog</Link></li>
             </ul>
             <div className="space-y-2 text-xs text-stone-400">
-              <p className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-gold-400 shrink-0 mt-0.5" />
-                <span>{contactInfo.address || "Plot 42, Ceramic & Design Ave, Phase II, Ahmedabad 380015"}</span>
-              </p>
-              <p className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-gold-400 shrink-0" />
-                <span>{contactInfo.phone || "+91 79 4800 2490"}</span>
-              </p>
-              <p className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-gold-400 shrink-0" />
-                <span>{contactInfo.email || "showroom@divyatraders.com"}</span>
-              </p>
+              {contactInfo.address && (
+                <p className="flex items-start gap-2">
+                  <MapPin className="w-4 h-4 text-gold-400 shrink-0 mt-0.5" />
+                  <span>{contactInfo.address}</span>
+                </p>
+              )}
+              {contactInfo.phone && (
+                <p className="flex items-center gap-2">
+                  <Phone className="w-4 h-4 text-gold-400 shrink-0" />
+                  <span>{contactInfo.phone}</span>
+                </p>
+              )}
+              {contactInfo.email && (
+                <p className="flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-gold-400 shrink-0" />
+                  <a href={`mailto:${contactInfo.email}`} className="hover:text-gold-400 transition-colors">
+                    {contactInfo.email}
+                  </a>
+                </p>
+              )}
+              {partners.length > 0 && (
+                <div className="pt-2.5 mt-2.5 border-t border-navy-800 space-y-1.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-gold-400">
+                    Partners
+                  </p>
+                  {partners.map((p, idx) => (
+                    <p key={`${p.name}-${idx}`} className="text-xs text-stone-300 leading-snug">
+                      <span className="font-semibold text-stone-200">{p.name}</span>
+                      {p.phone && (
+                        <>
+                          <br />
+                          <a
+                            href={toTelHref(p.phone)}
+                            className="text-stone-400 hover:text-gold-400 transition-colors font-mono"
+                          >
+                            {p.phone}
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

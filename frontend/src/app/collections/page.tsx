@@ -1,9 +1,9 @@
 import React from "react";
-import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, Layers } from "lucide-react";
-import { fetchCategories } from "@/lib/api";
+import { Layers } from "lucide-react";
+import { fetchCategoriesPage } from "@/lib/server-api";
 import { BackButton } from "@/components/BackButton";
+import { CollectionsListClient } from "@/components/CollectionsListClient";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +12,22 @@ export const metadata: Metadata = {
   description: "Explore all architectural tile categories curated by Divya Traders.",
 };
 
-export default async function CollectionsPage() {
-  const categories = await fetchCategories().catch(() => []);
+export default async function CollectionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
+  const initialPageNum = Math.max(1, Number.parseInt(page || "1", 10) || 1);
+  const initialPage = await fetchCategoriesPage(initialPageNum, 15).catch(() => ({
+    items: [],
+    pageNumber: 1,
+    pageSize: 15,
+    totalRecords: 0,
+    totalPages: 1,
+    hasPreviousPage: false,
+    hasNextPage: false,
+  }));
 
   return (
     <div className="bg-stone-50 min-h-screen">
@@ -36,38 +50,7 @@ export default async function CollectionsPage() {
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/collections/${cat.slug}`}
-              className="group bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-xl hover:border-gold-400/60 transition-all duration-300 flex flex-col"
-            >
-              <div className="relative aspect-[16/10] overflow-hidden bg-stone-100">
-                <img
-                  src={cat.imageUrl}
-                  alt={cat.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                />
-                <span className="absolute top-3 right-3 px-3 py-1 rounded-full bg-navy-950/85 text-gold-400 text-xs font-semibold backdrop-blur-xs">
-                  {cat.productCount} {cat.productCount === 1 ? "Tile" : "Tiles"}
-                </span>
-              </div>
-              <div className="p-6 flex-1 flex flex-col">
-                <h2 className="font-display text-2xl font-semibold text-navy-950 group-hover:text-gold-600 transition-colors">
-                  {cat.name}
-                </h2>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed flex-1">
-                  {cat.description}
-                </p>
-                <div className="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-navy-900 group-hover:text-gold-600">
-                  <span>View Category Designs</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
+        <CollectionsListClient initialPage={initialPage} />
       </section>
     </div>
   );

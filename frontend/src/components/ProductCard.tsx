@@ -12,9 +12,11 @@ export function ProductCard({ product }: { product: Product }) {
           src={product.primaryImageUrl}
           alt={product.name}
           loading="lazy"
+          showBrandLogo
+          brandLogoSize="xs"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
         />
-        <div className="absolute top-3 left-3 z-20 flex items-center gap-1.5">
+        <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1.5 max-w-[70%]">
           <span className="px-2.5 py-1 rounded-md bg-navy-950/85 text-white text-[11px] font-mono tracking-wider backdrop-blur-xs">
             {product.productCode}
           </span>
@@ -25,6 +27,11 @@ export function ProductCard({ product }: { product: Product }) {
             </span>
           )}
         </div>
+        {product.isOutOfStock && (
+          <span className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-md bg-rose-600/95 text-white text-[10px] font-bold uppercase tracking-wider shadow-sm backdrop-blur-xs">
+            Out of Stock
+          </span>
+        )}
       </Link>
 
       <div className="p-5 flex-1 flex flex-col">
@@ -50,9 +57,9 @@ export function ProductCard({ product }: { product: Product }) {
             href={`/products/${product.slug}`}
             className="group/btn btn-showroom btn-showroom-navy flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-navy-900 text-white text-xs font-semibold uppercase tracking-wider hover:bg-navy-800"
           >
-            <Eye className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:scale-110" />
-            <span>View Product Details</span>
-            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
+            <Eye className="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-hover/btn:scale-110" />
+            <span className="whitespace-nowrap">Product Details</span>
+            <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
           </Link>
           {product.show360View && (
             <Link

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, CheckCircle2, Compass } from "lucide-react";
 import { fetchSurfaceDetail } from "@/lib/server-api";
-import { ProductCard } from "@/components/ProductCard";
+import { SurfaceProductsClient } from "@/components/SurfaceProductsClient";
 import { SurfaceVisualizerClient } from "@/components/SurfaceVisualizerClient";
 import { BackButton } from "@/components/BackButton";
 
@@ -17,7 +17,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const data = await fetchSurfaceDetail(slug);
+    const data = await fetchSurfaceDetail(slug, 1, 10);
     return {
       title: `${data.surface.name} Tile Solutions`,
       description: data.surface.tagline,
@@ -29,13 +29,18 @@ export async function generateMetadata({
 
 export default async function SurfaceDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
   const { slug } = await params;
+  const { page } = await searchParams;
+  const initialPageNum = Math.max(1, Number.parseInt(page || "1", 10) || 1);
+
   let data;
   try {
-    data = await fetchSurfaceDetail(slug);
+    data = await fetchSurfaceDetail(slug, initialPageNum, 10);
   } catch {
     notFound();
   }
@@ -114,8 +119,8 @@ export default async function SurfaceDetailPage({
           </div>
         )}
 
-        {/* Interactive 360° Room Preview for this Surface */}
-        {data.products.length > 0 && (
+        {/* Interactive 360° Room Preview for this Surface (using current page tiles) */}
+        {data.products.items.length > 0 && (
           <div className="space-y-4">
             <div>
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
@@ -126,24 +131,18 @@ export default async function SurfaceDetailPage({
               </h2>
             </div>
             <SurfaceVisualizerClient
-              products={data.products}
+              products={data.products.items}
               scene360Id={data.surface.scene360Id}
               surfaceSlug={slug}
             />
           </div>
         )}
 
-        {/* Matching Tile Products */}
-        <div>
-          <h2 className="font-display text-3xl font-semibold text-navy-950 mb-6">
-            Curated Tiles for {data.surface.name} Applications
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
-            {data.products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        </div>
+        {/* Server-Side Paginated Matching Tile Products (10 per page) */}
+        <SurfaceProductsClient
+          surfaceName={data.surface.name}
+          initialPage={data.products}
+        />
       </section>
     </div>
   );

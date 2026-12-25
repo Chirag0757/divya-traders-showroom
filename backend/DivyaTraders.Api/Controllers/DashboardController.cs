@@ -1,3 +1,4 @@
+using DivyaTraders.Api.Extensions;
 using DivyaTraders.Application.Common;
 using DivyaTraders.Application.Common.Helpers;
 using DivyaTraders.Application.DTOs.Responses.Dashboard;
@@ -44,7 +45,7 @@ public class DashboardController : ControllerBase
         Ok(ApiResponse<PagedResponse<EmailOutboxRecord>>.Ok(await _showroomService.GetPagedEmailOutboxAsync(request, ct), "Email outbox retrieved successfully."));
 
     [HttpPost("uploads")]
-    [RequestSizeLimit(15 * 1024 * 1024)]
+    [RequestSizeLimit(25 * 1024 * 1024)]
     public async Task<ActionResult<ApiResponse<object>>> UploadAsset(IFormFile file, [FromQuery] string folder = "products", CancellationToken ct = default)
     {
         if (file == null || file.Length == 0)
@@ -61,14 +62,49 @@ public class DashboardController : ControllerBase
         var targetDir = Path.Combine(webRoot, "uploads", safeFolder);
         Directory.CreateDirectory(targetDir);
 
-        var fileName = $"{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..8]}{ext.ToLowerInvariant()}";
-        var fullPath = Path.Combine(targetDir, fileName);
-
-        await using (var stream = System.IO.File.Create(fullPath))
+        var isPdf = ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase);
+        if (isPdf)
         {
-            await file.CopyToAsync(stream, ct);
+            var pdfName = $"{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..8]}.pdf";
+            var pdfPath = Path.Combine(targetDir, pdfName);
+            await using (var stream = System.IO.File.Create(pdfPath))
+            {
+                await file.CopyToAsync(stream, ct);
+            }
+            return Ok(ApiResponse<object>.Ok(
+                new { url = $"/uploads/{safeFolder}/{pdfName}", fileName = pdfName, originalBytes = file.Length, compressedBytes = file.Length, savedPercent = 0 },
+                "File uploaded successfully."));
         }
 
-        return Ok(ApiResponse<object>.Ok(new { url = $"/uploads/{safeFolder}/{fileName}", fileName }, "File uploaded successfully."));
+        byte[] rawBytes;
+        await using (var ms = new MemoryStream())
+        {
+            await file.CopyToAsync(ms, ct);
+            rawBytes = ms.ToArray();
+        }
+
+        var maxDimension = safeFolder.Equals("banners", StringComparison.OrdinalIgnoreCase) ? 1920 : 1600;
+        var optimized = ImageOptimizationHelper.Optimize(rawBytes, ext, maxDimension);
+        if (optimized == null)
+            return BadRequest(ApiResponse<object>.Fail("The uploaded file is not a valid JPG, PNG, or WEBP image."));
+
+        var fileName = $"{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..8]}{optimized.Extension}";
+        var fullPath = Path.Combine(targetDir, fileName);
+        await System.IO.File.WriteAllBytesAsync(fullPath, optimized.Bytes, ct);
+
+        return Ok(ApiResponse<object>.Ok(
+            new
+            {
+                url = $"/uploads/{safeFolder}/{fileName}",
+                fileName,
+                originalBytes = optimized.OriginalBytes,
+                compressedBytes = optimized.CompressedBytes,
+                savedPercent = optimized.SavedPercent,
+                width = optimized.Width,
+                height = optimized.Height
+            },
+            optimized.SavedPercent > 0
+                ? $"Image uploaded & compressed ({optimized.SavedPercent}% smaller)."
+                : "Image uploaded successfully."));
     }
 }

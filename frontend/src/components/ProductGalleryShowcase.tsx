@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Compass } from "lucide-react";
 import type { Product } from "@/lib/types";
-import { TileImage } from "./TileImage";
+import { ProductBrandBadge, TileImage } from "./TileImage";
 
 interface ProductGalleryShowcaseProps {
   product: Product;
@@ -32,7 +32,7 @@ function SlideVisual({
 }) {
   if (slide.kind === "image") {
     return isThumbnail ? (
-      <img
+      <TileImage
         src={slide.src}
         alt={`${productName} — ${slide.label}`}
         className="w-full h-full object-cover"
@@ -271,7 +271,7 @@ export function ProductGalleryShowcase({ product }: ProductGalleryShowcaseProps)
           />
         )}
 
-        <div className="absolute top-4 left-4 z-20 flex items-center gap-2">
+        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-wrap items-center gap-2 max-w-[72%]">
           <span className="px-3 py-1.5 rounded-lg bg-navy-950/90 text-white font-mono text-xs tracking-wider shadow-sm">
             {product.productCode}
           </span>
@@ -287,8 +287,17 @@ export function ProductGalleryShowcase({ product }: ProductGalleryShowcaseProps)
           )}
         </div>
 
+        {product.isOutOfStock && (
+          <span className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 px-3 py-1.5 rounded-lg bg-rose-600/95 text-white text-[11px] font-bold uppercase tracking-wider shadow-sm backdrop-blur-xs">
+            Out of Stock
+          </span>
+        )}
+
+        {/* Common Divya Traders logo embedded in every product image frame */}
+        <ProductBrandBadge size="md" />
+
         {activeSlide && (
-          <span className="absolute bottom-3.5 right-3.5 z-20 px-3 py-1 rounded-full bg-navy-950/80 text-white text-[11px] font-semibold tracking-wide backdrop-blur-sm">
+          <span className="absolute bottom-3 right-3 sm:bottom-3.5 sm:right-3.5 z-20 px-3 py-1 rounded-full bg-navy-950/80 text-white text-[11px] font-semibold tracking-wide backdrop-blur-sm">
             {activeSlide.label}
           </span>
         )}

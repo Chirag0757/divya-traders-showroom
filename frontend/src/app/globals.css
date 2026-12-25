@@ -273,31 +273,29 @@ body {
   transform: scale(1);
 }
 
-/* Custom Showroom Scrollbars (replaces bulky default browser scrollbars) */
+/* Global Slim Modern Navy Pill Scrollbar (applied across entire application) */
 *::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 5px;
+  height: 5px;
 }
 
 *::-webkit-scrollbar-track {
-  background: transparent;
-  margin: 4px 0;
+  background: #e6edf5;
+  border-radius: 9999px;
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: rgba(14, 45, 82, 0.2);
+  background-color: #0a2647;
   border-radius: 9999px;
-  border: 1.5px solid transparent;
-  background-clip: content-box;
-  transition: background-color 200ms ease;
+  transition: background-color 180ms ease;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(197, 155, 56, 0.78);
+  background-color: #163f70;
 }
 
 *::-webkit-scrollbar-thumb:active {
-  background-color: rgba(14, 45, 82, 0.65);
+  background-color: #c59b38;
 }
 
 *::-webkit-scrollbar-button {
@@ -313,6 +311,177 @@ body {
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(14, 45, 82, 0.22) transparent;
+    scrollbar-color: #0a2647 #e6edf5;
   }
+}
+
+/* Smooth, gutter-safe scroll behavior for Collections dropdown & pill bars */
+.collections-scroll {
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* Unified Architectural Dropdown Styling (consistent across UI & Admin) */
+.dt-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: #ffffff;
+  color: #081a33;
+  border: 1px solid #d6d3d1;
+  border-radius: 0.75rem;
+  padding: 0.5625rem 2.35rem 0.5625rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230a2647' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  background-size: 0.95rem 0.95rem;
+  box-shadow: 0 1px 2px rgba(8, 26, 51, 0.04);
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.dt-select:hover:not(:disabled) {
+  border-color: #c59b38;
+  background-color: #fffdf9;
+}
+
+.dt-select:focus {
+  outline: none;
+  border-color: #c59b38;
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23c59b38' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  box-shadow: 0 0 0 3px rgba(197, 155, 56, 0.22);
+}
+
+.dt-select:disabled {
+  background-color: #f5f5f4;
+  color: #78716c;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.dt-select option {
+  background-color: #ffffff;
+  color: #081a33;
+  font-weight: 500;
+}
+
+.dt-select-sm {
+  border-radius: 0.5rem;
+  padding: 0.35rem 1.85rem 0.35rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.15rem;
+  background-position: right 0.45rem center;
+  background-size: 0.85rem 0.85rem;
+}
+
+/* Global Architectural Tooltip Styling (navy + gold pill, replaces OS native tooltips) */
+@keyframes dtTooltipInTop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% + 4px)) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1);
+  }
+}
+
+@keyframes dtTooltipInBottom {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.dt-tooltip {
+  position: fixed;
+  z-index: 9999;
+  max-width: 280px;
+  padding: 0.42rem 0.75rem;
+  border-radius: 0.55rem;
+  background: linear-gradient(135deg, #081a33 0%, #0e2d52 100%);
+  color: #f8fafc;
+  border: 1px solid rgba(215, 180, 92, 0.55);
+  box-shadow: 0 10px 24px -6px rgba(8, 26, 51, 0.45), 0 0 0 1px rgba(8, 26, 51, 0.12);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.dt-tooltip-top {
+  transform: translate(-50%, -100%);
+  animation: dtTooltipInTop 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dt-tooltip-bottom {
+  transform: translate(-50%, 0);
+  animation: dtTooltipInBottom 140ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dt-tooltip-arrow {
+  position: absolute;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  background: #0b2444;
+}
+
+.dt-tooltip-top .dt-tooltip-arrow {
+  bottom: -4.5px;
+  border-right: 1px solid rgba(215, 180, 92, 0.55);
+  border-bottom: 1px solid rgba(215, 180, 92, 0.55);
+}
+
+.dt-tooltip-bottom .dt-tooltip-arrow {
+  top: -4.5px;
+  border-left: 1px solid rgba(215, 180, 92, 0.55);
+  border-top: 1px solid rgba(215, 180, 92, 0.55);
+}
+
+/* Custom Dropdown Menu Animation */
+@keyframes dtMenuInBottom {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dtMenuInTop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dt-select-menu-bottom {
+  transform-origin: top center;
+  animation: dtMenuInBottom 130ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dt-select-menu-top {
+  transform-origin: bottom center;
+  animation: dtMenuInTop 130ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

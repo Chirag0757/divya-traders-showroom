@@ -33,7 +33,7 @@ public static class AllowedSortFields
 {
     public static readonly HashSet<string> Product = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Id", "Name", "ProductCode", "CategoryId", "Dimensions", "IsActive", "IsFeatured", "CreatedAtUtc", "UpdatedAtUtc"
+        "Id", "Name", "ProductCode", "CategoryId", "Dimensions", "IsActive", "IsFeatured", "IsOutOfStock", "CreatedAtUtc", "UpdatedAtUtc"
     };
 
     public static readonly HashSet<string> Category = new(StringComparer.OrdinalIgnoreCase)

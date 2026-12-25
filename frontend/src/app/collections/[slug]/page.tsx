@@ -16,7 +16,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const data = await fetchCategoryDetail(slug);
+    const data = await fetchCategoryDetail(slug, 1, 15);
     return {
       title: data.category.name,
       description: data.category.description,
@@ -28,13 +28,18 @@ export async function generateMetadata({
 
 export default async function CategoryDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
 }) {
   const { slug } = await params;
+  const { page } = await searchParams;
+  const initialPageNum = Math.max(1, Number.parseInt(page || "1", 10) || 1);
+
   let data;
   try {
-    data = await fetchCategoryDetail(slug);
+    data = await fetchCategoryDetail(slug, initialPageNum, 15);
   } catch {
     notFound();
   }
@@ -70,7 +75,7 @@ export default async function CategoryDetailPage({
             <div className="flex flex-wrap items-center gap-3">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 border border-white/15 text-sm">
                 <Layers className="w-4 h-4 text-gold-400" />
-                <span>{data.products.length} Active Designs</span>
+                <span>{data.products.totalRecords} Active Designs</span>
               </div>
               <Link
                 href={`/catalog?category=${data.category.slug}`}
@@ -86,8 +91,11 @@ export default async function CategoryDetailPage({
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <CollectionProductsClient
+          categorySlug={data.category.slug}
           categoryName={data.category.name}
-          products={data.products}
+          initialPage={data.products}
+          availableFinishes={data.availableFinishes}
+          availableApplications={data.availableApplications}
         />
       </section>
     </div>

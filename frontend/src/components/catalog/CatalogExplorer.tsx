@@ -1,13 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
   Box,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   FileDown,
   FileText,
@@ -17,30 +15,58 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import type { CatalogDocument, Category, Product } from "@/lib/types";
+import type { CatalogDocument, Category, PagedResponse, Product, SiteContentBlock } from "@/lib/types";
+import { fetchProductsPage } from "@/lib/api";
 import { BackButton } from "@/components/BackButton";
 import { TileImage } from "@/components/TileImage";
+import { PaginationBar } from "@/components/PaginationBar";
+import { CenterTileLoader } from "@/components/CenterTileLoader";
 import { NotebookFlipbook } from "./NotebookFlipbook";
+
+const CATALOG_PAGE_SIZE = 15;
 
 interface CatalogExplorerProps {
   categories: Category[];
-  products: Product[];
+  initialPage: PagedResponse<Product>;
   catalogs: CatalogDocument[];
   initialCategorySlug?: string;
+  headerBlock?: SiteContentBlock | null;
 }
 
 type ViewMode = "flipbook" | "grid" | "pdfs";
 
 export function CatalogExplorer({
   categories,
-  products,
+  initialPage,
   catalogs,
   initialCategorySlug = "all",
+  headerBlock = null,
 }: CatalogExplorerProps) {
+  let headerMeta: {
+    description?: string;
+    categoriesLabel?: string;
+    designsLabel?: string;
+    pdfsLabel?: string;
+    flipbookLabel?: string;
+    flipbookTitle?: string;
+  } = {};
+  if (headerBlock?.contentJson) {
+    try {
+      headerMeta = JSON.parse(headerBlock.contentJson);
+    } catch {
+      headerMeta = {};
+    }
+  }
+  const workspaceRef = useRef<HTMLElement>(null);
+  const isFirstFilterRef = useRef(true);
+
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategorySlug);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("flipbook");
-  const [gridPage, setGridPage] = useState(1);
+  const [paged, setPaged] = useState<PagedResponse<Product>>(initialPage);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [modalPreviewRepeat, setModalPreviewRepeat] = useState(false);
   const [previewPdf, setPreviewPdf] = useState<CatalogDocument | null>(null);
@@ -50,46 +76,76 @@ export function CatalogExplorer({
     [categories, selectedCategory]
   );
 
-  const categoryCounts = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const p of products) {
-      map[p.categorySlug] = (map[p.categorySlug] || 0) + 1;
+  const totalCatalogDesigns = useMemo(
+    () => categories.reduce((sum, c) => sum + (c.productCount || 0), 0) || initialPage.totalRecords,
+    [categories, initialPage.totalRecords]
+  );
+
+  useEffect(() => {
+    setPaged(initialPage);
+    setSelectedCategory(initialCategorySlug);
+    isFirstFilterRef.current = true;
+  }, [initialPage, initialCategorySlug]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery), 280);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  const loadCatalogPage = useCallback(
+    async (pageNumber: number, categorySlug: string, q: string, scrollToTop = false) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetchProductsPage({
+          pageNumber,
+          pageSize: CATALOG_PAGE_SIZE,
+          categorySlug,
+          q: q || undefined,
+          sortBy: "Id",
+          sortDirection: "ASC",
+        });
+        setPaged(res);
+
+        if (typeof window !== "undefined") {
+          const url = new URL(window.location.href);
+          if (categorySlug && categorySlug !== "all") url.searchParams.set("category", categorySlug);
+          else url.searchParams.delete("category");
+          if (res.pageNumber > 1) url.searchParams.set("page", String(res.pageNumber));
+          else url.searchParams.delete("page");
+          window.history.replaceState(null, "", url.pathname + url.search);
+        }
+
+        if (scrollToTop && workspaceRef.current) {
+          workspaceRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load catalog designs.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (isFirstFilterRef.current) {
+      isFirstFilterRef.current = false;
+      return;
     }
-    return map;
-  }, [products]);
-
-  const filteredProducts = useMemo(() => {
-    const term = searchQuery.trim().toLowerCase();
-    return products.filter((p) => {
-      const catOk = selectedCategory === "all" || p.categorySlug === selectedCategory;
-      if (!catOk) return false;
-      if (!term) return true;
-      return (
-        p.name.toLowerCase().includes(term) ||
-        p.productCode.toLowerCase().includes(term) ||
-        p.categoryName.toLowerCase().includes(term) ||
-        p.dimensions.toLowerCase().includes(term) ||
-        p.finishes.some((f) => f.toLowerCase().includes(term)) ||
-        p.colors.some((c) => c.toLowerCase().includes(term))
-      );
-    });
-  }, [products, selectedCategory, searchQuery]);
-
-  const GRID_PAGE_SIZE = 16;
-  const totalGridPages = Math.max(1, Math.ceil(filteredProducts.length / GRID_PAGE_SIZE));
-  const pagedGridProducts = useMemo(() => {
-    const start = (gridPage - 1) * GRID_PAGE_SIZE;
-    return filteredProducts.slice(start, start + GRID_PAGE_SIZE);
-  }, [filteredProducts, gridPage]);
+    loadCatalogPage(1, selectedCategory, debouncedSearch);
+  }, [selectedCategory, debouncedSearch, loadCatalogPage]);
 
   const handleCategoryChange = (slug: string) => {
     setSelectedCategory(slug);
-    setGridPage(1);
   };
 
   const handleSearchChange = (val: string) => {
     setSearchQuery(val);
-    setGridPage(1);
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    loadCatalogPage(nextPage, selectedCategory, debouncedSearch, true);
   };
 
   return (
@@ -102,33 +158,45 @@ export function CatalogExplorer({
           </div>
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div>
-              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-400">
-                <Sparkles className="w-4 h-4" />
-                Divya Traders Digital Tile Catalog
-              </span>
-              <h1 className="font-display text-4xl sm:text-5xl font-semibold mt-2">
-                Explore Every Surface Like a Showroom Lookbook
-              </h1>
-              <p className="mt-2.5 text-stone-300 max-w-2xl text-sm sm:text-base">
-                Browse tile designs organized by category in our interactive page-turning notebook catalog, inspect full-sheet details, or launch any tile in 360° room view.
-              </p>
+              {headerBlock?.subtitle && (
+                <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-400">
+                  <Sparkles className="w-4 h-4" />
+                  {headerBlock.subtitle}
+                </span>
+              )}
+              {headerBlock?.title && (
+                <h1 className="font-display text-4xl sm:text-5xl font-semibold mt-2">
+                  {headerBlock.title}
+                </h1>
+              )}
+              {headerMeta.description && (
+                <p className="mt-2.5 text-stone-300 max-w-2xl text-sm sm:text-base">
+                  {headerMeta.description}
+                </p>
+              )}
             </div>
 
             {/* Summary KPIs (Mysurface style) */}
             <div className="flex items-center gap-6 bg-white/5 border border-white/10 rounded-2xl px-6 py-4 shrink-0">
               <div>
                 <p className="text-2xl font-display font-semibold text-gold-400">{categories.length}</p>
-                <p className="text-[11px] uppercase tracking-wider text-stone-300">Categories</p>
+                {headerMeta.categoriesLabel && (
+                  <p className="text-[11px] uppercase tracking-wider text-stone-300">{headerMeta.categoriesLabel}</p>
+                )}
               </div>
               <div className="h-9 w-px bg-white/15" />
               <div>
-                <p className="text-2xl font-display font-semibold text-white">{products.length}</p>
-                <p className="text-[11px] uppercase tracking-wider text-stone-300">Tile Designs</p>
+                <p className="text-2xl font-display font-semibold text-white">{totalCatalogDesigns}</p>
+                {headerMeta.designsLabel && (
+                  <p className="text-[11px] uppercase tracking-wider text-stone-300">{headerMeta.designsLabel}</p>
+                )}
               </div>
               <div className="h-9 w-px bg-white/15" />
               <div>
                 <p className="text-2xl font-display font-semibold text-gold-400">{catalogs.length}</p>
-                <p className="text-[11px] uppercase tracking-wider text-stone-300">PDF Dossiers</p>
+                {headerMeta.pdfsLabel && (
+                  <p className="text-[11px] uppercase tracking-wider text-stone-300">{headerMeta.pdfsLabel}</p>
+                )}
               </div>
             </div>
           </div>
@@ -211,12 +279,12 @@ export function CatalogExplorer({
                       : "bg-stone-100 text-slate-600"
                   }`}
                 >
-                  {products.length}
+                  {totalCatalogDesigns}
                 </span>
               </button>
 
               {categories.map((cat) => {
-                const count = categoryCounts[cat.slug] ?? cat.productCount;
+                const count = cat.productCount;
                 const active = selectedCategory === cat.slug;
                 return (
                   <button
@@ -248,30 +316,62 @@ export function CatalogExplorer({
       </section>
 
       {/* Main Catalog Workspace */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+      <section ref={workspaceRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 scroll-mt-36 space-y-6">
+        {error && (
+          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+            {error}
+          </div>
+        )}
+
         {viewMode === "flipbook" && (
-          <NotebookFlipbook
-            categoryName={activeCategoryObj ? activeCategoryObj.name : "Complete Divya Traders Catalog"}
-            categoryDescription={activeCategoryObj?.description}
-            categoryCoverUrl={activeCategoryObj?.imageUrl}
-            products={filteredProducts}
-            onSelectProduct={(prod) => {
-              setModalPreviewRepeat(false);
-              setSelectedProduct(prod);
-            }}
-          />
+          <div className="relative space-y-6">
+            {loading && (
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-stone-50/65 backdrop-blur-[1px] rounded-2xl pointer-events-none">
+                <CenterTileLoader compact label="Loading Page..." />
+              </div>
+            )}
+            <NotebookFlipbook
+              categoryName={activeCategoryObj ? activeCategoryObj.name : headerMeta.flipbookTitle || ""}
+              flipbookLabel={headerMeta.flipbookLabel}
+              categoryDescription={activeCategoryObj?.description}
+              categoryCoverUrl={activeCategoryObj?.imageUrl}
+              products={paged.items}
+              onSelectProduct={(prod) => {
+                setModalPreviewRepeat(false);
+                setSelectedProduct(prod);
+              }}
+            />
+            {paged.totalRecords > 0 && (
+              <PaginationBar
+                pageNumber={paged.pageNumber}
+                pageSize={CATALOG_PAGE_SIZE}
+                totalRecords={paged.totalRecords}
+                totalPages={paged.totalPages}
+                hasPreviousPage={paged.hasPreviousPage}
+                hasNextPage={paged.hasNextPage}
+                loading={loading}
+                onPageChange={handlePageChange}
+                itemLabel="designs"
+              />
+            )}
+          </div>
         )}
 
         {viewMode === "grid" && (
-          <div className="space-y-6">
+          <div className="space-y-6 relative">
+            {loading && (
+              <div className="absolute inset-0 z-30 flex items-start justify-center pt-20 bg-stone-50/65 backdrop-blur-[1px] rounded-2xl pointer-events-none">
+                <CenterTileLoader compact label="Loading Designs..." />
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
               <p>
                 Showing{" "}
                 <span className="font-semibold text-navy-950">
-                  {filteredProducts.length === 0 ? 0 : (gridPage - 1) * GRID_PAGE_SIZE + 1}–
-                  {Math.min(gridPage * GRID_PAGE_SIZE, filteredProducts.length)}
+                  {paged.totalRecords === 0 ? 0 : (paged.pageNumber - 1) * CATALOG_PAGE_SIZE + 1}–
+                  {Math.min(paged.pageNumber * CATALOG_PAGE_SIZE, paged.totalRecords)}
                 </span>{" "}
-                of <span className="font-semibold text-navy-950">{filteredProducts.length}</span> designs
+                of <span className="font-semibold text-navy-950">{paged.totalRecords}</span> designs
                 {activeCategoryObj ? ` in ${activeCategoryObj.name}` : ""}
               </p>
               <button
@@ -284,13 +384,13 @@ export function CatalogExplorer({
               </button>
             </div>
 
-            {pagedGridProducts.length === 0 ? (
+            {paged.items.length === 0 ? (
               <div className="bg-white rounded-2xl border border-stone-200 p-14 text-center">
                 <p className="text-slate-600">No tile designs match your current filter.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-                {pagedGridProducts.map((tile) => (
+              <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-4 sm:gap-6 transition-opacity duration-200 ${loading ? "opacity-55" : ""}`}>
+                {paged.items.map((tile) => (
                   <div
                     key={tile.id}
                     className="group bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-xl hover:border-gold-400/60 transition-all flex flex-col"
@@ -306,11 +406,18 @@ export function CatalogExplorer({
                         src={tile.primaryImageUrl}
                         alt={tile.name}
                         loading="lazy"
+                        showBrandLogo
+                        brandLogoSize="xs"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <span className="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded bg-navy-950/85 text-white text-[10px] font-mono">
                         {tile.productCode}
                       </span>
+                      {tile.isOutOfStock && (
+                        <span className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded bg-rose-600/95 text-white text-[9px] font-bold uppercase tracking-wider shadow-xs">
+                          Out of Stock
+                        </span>
+                      )}
                       {tile.show360View && (
                         <Link
                           href={`/products/${tile.slug}/360`}
@@ -362,33 +469,19 @@ export function CatalogExplorer({
               </div>
             )}
 
-            {/* Mysurface-style Pagination Bar */}
-            {totalGridPages > 1 && (
-              <div className="pt-4 flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
-                  disabled={gridPage <= 1}
-                  onClick={() => setGridPage((p) => Math.max(1, p - 1))}
-                  className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-white border border-stone-200 text-xs font-semibold text-navy-900 hover:bg-stone-100 disabled:opacity-40"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  Previous
-                </button>
-
-                <span className="text-xs font-mono text-slate-600 px-2">
-                  Page {gridPage} of {totalGridPages} · {filteredProducts.length} designs
-                </span>
-
-                <button
-                  type="button"
-                  disabled={gridPage >= totalGridPages}
-                  onClick={() => setGridPage((p) => Math.min(totalGridPages, p + 1))}
-                  className="inline-flex items-center gap-1 px-4 py-2 rounded-full bg-navy-900 text-white text-xs font-semibold hover:bg-navy-800 disabled:opacity-40"
-                >
-                  Next
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
+            {/* <<  <    1  2  3  4  >  >> Server-Side Pagination */}
+            {paged.totalRecords > 0 && (
+              <PaginationBar
+                pageNumber={paged.pageNumber}
+                pageSize={CATALOG_PAGE_SIZE}
+                totalRecords={paged.totalRecords}
+                totalPages={paged.totalPages}
+                hasPreviousPage={paged.hasPreviousPage}
+                hasNextPage={paged.hasNextPage}
+                loading={loading}
+                onPageChange={handlePageChange}
+                itemLabel="designs"
+              />
             )}
           </div>
         )}
@@ -480,12 +573,19 @@ export function CatalogExplorer({
                   <TileImage
                     src={selectedProduct.primaryImageUrl}
                     alt={selectedProduct.name}
+                    showBrandLogo
+                    brandLogoSize="sm"
                     className="w-full h-full object-cover min-h-[280px]"
                   />
                 )}
                 <span className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-md bg-navy-950/90 text-white text-xs font-mono">
                   {selectedProduct.productCode}
                 </span>
+                {selectedProduct.isOutOfStock && (
+                  <span className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-md bg-rose-600/95 text-white text-[10px] font-bold uppercase tracking-wider shadow-xs">
+                    Out of Stock
+                  </span>
+                )}
               </div>
 
               <div className="mt-3 flex items-center justify-center gap-2">
@@ -520,9 +620,20 @@ export function CatalogExplorer({
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-widest text-gold-600">
-                      {selectedProduct.categoryName}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-bold uppercase tracking-widest text-gold-600">
+                        {selectedProduct.categoryName}
+                      </span>
+                      {selectedProduct.isOutOfStock ? (
+                        <span className="px-2 py-0.5 rounded-full bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-bold uppercase">
+                          Out of Stock
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10px] font-bold uppercase">
+                          In Stock
+                        </span>
+                      )}
+                    </div>
                     <h2 className="font-display text-3xl font-semibold text-navy-950 mt-0.5">
                       {selectedProduct.name}
                     </h2>
