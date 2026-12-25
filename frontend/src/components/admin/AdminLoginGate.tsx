@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, KeyRound, Lock, Mail, ShieldCheck } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { useBranding } from "@/components/BrandingContext";
 
 export interface AdminSession {
   token: string;
@@ -21,6 +22,7 @@ type GateMode = "login" | "forgot" | "reset" | "direct-reset";
 type RecoveryMode = "direct-local" | "otp";
 
 export function AdminLoginGate({ onAuthenticated }: AdminLoginGateProps) {
+  const { logoUrl, companyName } = useBranding();
   const [mode, setMode] = useState<GateMode>("login");
   const [recoveryMode, setRecoveryMode] = useState<RecoveryMode>("otp");
   const [checkingMode, setCheckingMode] = useState(false);
@@ -213,7 +215,11 @@ export function AdminLoginGate({ onAuthenticated }: AdminLoginGateProps) {
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-stone-200 overflow-hidden">
         <div className="bg-gradient-to-br from-[#fbf9f5] to-[#f1eae0] border-b border-stone-200 px-8 py-6 text-navy-950 text-center space-y-3">
           <div className="inline-flex bg-white px-4 py-2 rounded-lg border border-stone-200 shadow-2xs">
-            <img src="/images/divya-traders-logo.png" alt="Divya Traders" className="h-9 w-auto" />
+            {logoUrl ? (
+              <img src={logoUrl} alt={companyName} className="h-9 w-auto" />
+            ) : (
+              <span className="font-display text-base font-bold text-navy-950">{companyName}</span>
+            )}
           </div>
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold-600">

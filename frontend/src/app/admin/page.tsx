@@ -19,6 +19,7 @@ import type { Category, DashboardStats, PagedResponse } from "@/lib/types";
 import { AdminLoginGate, type AdminSession } from "@/components/admin/AdminLoginGate";
 import { AdminPaginationBar } from "@/components/admin/AdminPaginationBar";
 import { CenterTileLoader } from "@/components/CenterTileLoader";
+import { useBranding } from "@/components/BrandingContext";
 
 const tabFallback = () => (
   <div className="py-16 flex justify-center">
@@ -81,6 +82,7 @@ const EMPTY_PAGED = <T,>(pageSize: number): PagedResponse<T> => ({
 
 export default function AdminPage() {
   const router = useRouter();
+  const { logoUrl, companyName } = useBranding();
   const [session, setSession] = useState<AdminSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [tab, setTab] = useState<TabId>("dashboard");
@@ -254,7 +256,11 @@ export default function AdminPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="bg-stone-50 border border-stone-200 px-2.5 py-1 rounded-md">
-              <img src="/images/divya-traders-logo.png" alt="Divya Traders" className="h-7 w-auto" />
+              {logoUrl ? (
+                <img src={logoUrl} alt={companyName} className="h-7 w-auto" />
+              ) : (
+                <span className="text-xs font-bold text-navy-950">{companyName}</span>
+              )}
             </div>
             <div>
               <span className="text-[10px] font-bold uppercase tracking-widest text-gold-600 block">

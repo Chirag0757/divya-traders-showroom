@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Mail, MapPin, Phone, FileDown, ShieldCheck } from "lucide-react";
 import type { Category, SiteContentBlock, SurfaceApplication } from "@/lib/types";
+import { useBranding } from "./BrandingContext";
 
 interface FooterProps {
   categories?: Category[];
@@ -14,6 +15,7 @@ interface FooterProps {
 
 export function Footer({ categories = [], surfaces = [], contactBlock = null }: FooterProps) {
   const pathname = usePathname();
+  const { logoUrl, companyName } = useBranding();
   if (pathname?.startsWith("/admin")) return null;
 
   let contactInfo: {
@@ -41,11 +43,15 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
           {/* Brand Summary */}
           <div className="lg:col-span-2 space-y-4">
             <div className="inline-flex bg-white px-4 py-2.5 rounded-xl border border-stone-200 shadow-xs">
-              <img
-                src="/images/divya-traders-logo.png"
-                alt="Divya Traders"
-                className="h-10 w-auto object-contain"
-              />
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={companyName}
+                  className="h-10 w-auto object-contain"
+                />
+              ) : (
+                <span className="font-display text-base font-bold text-navy-950">{companyName}</span>
+              )}
             </div>
             <p className="text-sm leading-relaxed text-slate-600 max-w-md">
               Divya Traders curates precision-rectified porcelain slabs, timber-look planks, outdoor stone pavers, and sculptural 3D wall tiles backed by strict lot traceability and PACARD project advisory.
