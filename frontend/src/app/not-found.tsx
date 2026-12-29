@@ -15,15 +15,15 @@ export default function NotFound() {
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             href="/"
-            className="px-5 py-2.5 rounded-lg bg-navy-900 text-white text-xs font-bold uppercase tracking-wider hover:bg-navy-800"
+            className="btn-showroom btn-showroom-gold px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider"
           >
-            Return Home
+            <span>Return Home</span>
           </Link>
           <Link
             href="/collections"
-            className="px-5 py-2.5 rounded-lg border border-stone-300 text-navy-900 text-xs font-bold uppercase tracking-wider hover:border-gold-500"
+            className="btn-showroom btn-showroom-outline px-5 py-2.5 rounded-lg border border-stone-300 bg-white text-navy-900 text-xs font-bold uppercase tracking-wider"
           >
-            Browse Collections
+            <span>Browse Collections</span>
           </Link>
         </div>
       </div>

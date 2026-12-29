@@ -46,7 +46,7 @@ export default async function CategoryDetailPage({
 
   return (
     <div className="bg-stone-50 min-h-screen">
-      <section className="relative light-hero-band py-16 overflow-hidden">
+      <section className="relative light-hero-band py-10 sm:py-16 overflow-hidden">
         <img
           src={data.category.imageUrl}
           alt={data.category.name}
@@ -90,7 +90,7 @@ export default async function CategoryDetailPage({
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-14">
         <CollectionProductsClient
           categorySlug={data.category.slug}
           categoryName={data.category.name}

@@ -1618,7 +1618,7 @@ export function NotebookFlipbook({
             onClick={goPrev}
             disabled={spreadIdx === 0 || Boolean(flipState?.active)}
             aria-label="Previous catalog page"
-            className="hidden lg:flex absolute -left-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white text-[#111111] shadow-xl border border-neutral-300 items-center justify-center hover:bg-[#111111] hover:text-white hover:border-[#111111] transition-colors disabled:opacity-30 disabled:pointer-events-none z-40"
+            className="hidden lg:flex absolute -left-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white text-[#1f242b] shadow-xl border border-stone-300 items-center justify-center hover:bg-gold-500 hover:text-navy-950 hover:border-gold-600 transition-all duration-300 hover:scale-105 disabled:opacity-30 disabled:pointer-events-none z-40"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -1627,7 +1627,7 @@ export function NotebookFlipbook({
             onClick={goNext}
             disabled={spreadIdx >= totalSpreads - 1 || Boolean(flipState?.active)}
             aria-label="Next catalog page"
-            className="hidden lg:flex absolute -right-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white text-[#111111] shadow-xl border border-neutral-300 items-center justify-center hover:bg-[#D61F26] hover:text-white hover:border-[#D61F26] transition-colors disabled:opacity-30 disabled:pointer-events-none z-40"
+            className="hidden lg:flex absolute -right-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white text-[#1f242b] shadow-xl border border-stone-300 items-center justify-center hover:bg-gold-500 hover:text-navy-950 hover:border-gold-600 transition-all duration-300 hover:scale-105 disabled:opacity-30 disabled:pointer-events-none z-40"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -1656,7 +1656,7 @@ export function NotebookFlipbook({
             type="button"
             onClick={goPrev}
             disabled={spreadIdx === 0}
-            className="inline-flex items-center gap-1 px-3 py-2 border border-neutral-300 bg-white text-[#111111] text-xs font-bold uppercase tracking-wider hover:bg-[#111111] hover:text-white disabled:opacity-35 transition-colors"
+            className="btn-showroom btn-showroom-outline inline-flex items-center gap-1 px-3 py-2 border border-stone-300 bg-white text-navy-950 text-xs font-bold uppercase tracking-wider disabled:opacity-35"
           >
             <ChevronLeft className="w-4 h-4" />
             <span>Prev</span>

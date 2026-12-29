@@ -38,8 +38,8 @@ export default async function ContactPage() {
 
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
-      <section className="light-hero-band py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="light-hero-band py-10 sm:py-16">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
             {block?.subtitle || "SHOWROOM & TRADE DESK"}
           </span>
@@ -52,7 +52,7 @@ export default async function ContactPage() {
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-5 space-y-5">
             <div className="bg-gradient-to-br from-[#fbf9f5] to-[#f1eae0] border border-[#e2d8c9] text-navy-950 p-8 rounded-2xl shadow-sm space-y-6">

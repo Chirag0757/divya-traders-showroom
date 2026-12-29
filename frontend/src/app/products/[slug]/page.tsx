@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ApiError } from "@/lib/api";
-import { fetchProductDetail } from "@/lib/server-api";
+import { fetchCatalogs, fetchProductDetail } from "@/lib/server-api";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 
 export const dynamic = "force-dynamic";
@@ -32,8 +32,12 @@ export default async function ProductDetailPage({
 }) {
   const { slug } = await params;
   let data;
+  let catalogs: Awaited<ReturnType<typeof fetchCatalogs>> = [];
   try {
-    data = await fetchProductDetail(slug);
+    [data, catalogs] = await Promise.all([
+      fetchProductDetail(slug),
+      fetchCatalogs().catch(() => []),
+    ]);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
       notFound();
@@ -52,13 +56,13 @@ export default async function ProductDetailPage({
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
               href={`/products/${encodeURIComponent(slug)}`}
-              className="px-5 py-2.5 rounded-lg bg-navy-900 text-white text-xs font-bold uppercase tracking-wider hover:bg-navy-800"
+              className="btn-showroom btn-showroom-gold px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider"
             >
               Retry
             </Link>
             <Link
               href="/collections"
-              className="px-5 py-2.5 rounded-lg border border-stone-300 text-navy-900 text-xs font-bold uppercase tracking-wider hover:border-gold-500"
+              className="btn-showroom btn-showroom-outline px-5 py-2.5 rounded-lg border border-stone-300 bg-white text-navy-900 text-xs font-bold uppercase tracking-wider"
             >
               Browse Collections
             </Link>
@@ -68,11 +72,18 @@ export default async function ProductDetailPage({
     );
   }
 
+  const activeCatalog = catalogs.find((c) => c.isActive !== false) ?? catalogs[0];
+  const catalogDownloadHref = activeCatalog
+    ? `/api/catalogs/${activeCatalog.id}/download`
+    : "/catalog";
+
   return (
     <ProductDetailClient
       initialProduct={data.product}
       categoryTileCount={data.categoryTileCount ?? data.categoryTiles.length}
       categoryTiles={data.categoryTiles}
+      catalogDownloadHref={catalogDownloadHref}
+      catalogIsDirectDownload={Boolean(activeCatalog)}
     />
   );
 }

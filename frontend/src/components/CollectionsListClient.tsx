@@ -75,7 +75,7 @@ export function CollectionsListClient({ initialPage }: CollectionsListClientProp
           </div>
         ) : (
           <div
-            className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 transition-opacity duration-200 ${
+            className={`grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-8 transition-opacity duration-200 ${
               loading ? "opacity-55" : ""
             }`}
           >
@@ -83,28 +83,29 @@ export function CollectionsListClient({ initialPage }: CollectionsListClientProp
               <Link
                 key={cat.id}
                 href={`/collections/${cat.slug}`}
-                className="group bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-xl hover:border-gold-400/60 transition-all duration-300 flex flex-col"
+                className="group bg-white rounded-xl sm:rounded-2xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-xl hover:border-gold-400/70 transition-all duration-300 flex flex-col"
               >
-                <div className="relative aspect-[16/10] overflow-hidden bg-stone-100">
+                <div className="relative aspect-square sm:aspect-[16/10] overflow-hidden bg-stone-100">
                   <img
                     src={cat.imageUrl}
                     alt={cat.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   />
-                  <span className="absolute top-3 right-3 px-3 py-1 rounded-full bg-navy-950/85 text-gold-400 text-xs font-semibold backdrop-blur-xs">
+                  <span className="absolute top-2 right-2 sm:top-3 sm:right-3 px-2 py-0.5 sm:px-3 sm:py-1 rounded-full bg-navy-950/88 text-gold-300 text-[9px] sm:text-xs font-semibold backdrop-blur-xs">
                     {cat.productCount} {cat.productCount === 1 ? "Tile" : "Tiles"}
                   </span>
                 </div>
-                <div className="p-6 flex-1 flex flex-col">
-                  <h3 className="font-display text-2xl font-semibold text-navy-950 group-hover:text-gold-600 transition-colors">
+                <div className="p-3 sm:p-6 flex-1 flex flex-col">
+                  <h3 className="font-display text-[15px] sm:text-2xl font-semibold text-navy-950 group-hover:text-gold-600 transition-colors leading-snug line-clamp-2 sm:line-clamp-none">
                     {cat.name}
                   </h3>
-                  <p className="mt-2 text-sm text-slate-600 leading-relaxed flex-1">
+                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-slate-600 leading-snug sm:leading-relaxed flex-1 line-clamp-2 sm:line-clamp-none">
                     {cat.description}
                   </p>
-                  <div className="mt-5 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-navy-900 group-hover:text-gold-600">
-                    <span>View Category Designs</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  <div className="mt-2.5 sm:mt-5 pt-2.5 sm:pt-4 border-t border-stone-100 flex items-center justify-between text-[10px] sm:text-xs font-bold uppercase tracking-wider text-navy-900 group-hover:text-gold-600">
+                    <span className="sm:hidden">Explore</span>
+                    <span className="hidden sm:inline">View Category Designs</span>
+                    <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-1 transition-transform shrink-0" />
                   </div>
                 </div>
               </Link>

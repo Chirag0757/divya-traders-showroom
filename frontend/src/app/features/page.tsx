@@ -42,30 +42,30 @@ export default async function FeaturesPage({
 
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
-      <section className="light-hero-band py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-5">
+      <section className="light-hero-band py-10 sm:py-16">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="mb-4 sm:mb-5">
             <BackButton fallbackHref="/" variant="light" />
           </div>
           {headerBlock?.subtitle && (
-            <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
+            <span className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
               {headerBlock.subtitle}
             </span>
           )}
           {headerBlock?.title && (
-            <h1 className="font-display text-4xl sm:text-5xl font-semibold text-navy-950 mt-3">
+            <h1 className="font-display text-3xl sm:text-5xl font-semibold text-navy-950 mt-2 sm:mt-3">
               {headerBlock.title}
             </h1>
           )}
           {headerMeta.description && (
-            <p className="mt-3 text-slate-600 max-w-2xl">
+            <p className="mt-2 sm:mt-3 text-sm sm:text-base text-slate-600 max-w-2xl">
               {headerMeta.description}
             </p>
           )}
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-14">
         <FeaturesClient initialPage={initialPage} listHeading={headerMeta.listHeading} />
       </section>
     </div>

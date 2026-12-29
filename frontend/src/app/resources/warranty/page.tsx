@@ -42,8 +42,8 @@ export default async function WarrantyPage() {
 
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
-      <section className="light-hero-band py-16">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="light-hero-band py-10 sm:py-16">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="mb-5">
             <BackButton fallbackHref="/" variant="light" />
           </div>
@@ -66,7 +66,7 @@ export default async function WarrantyPage() {
         </div>
       </section>
 
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10">
+      <section className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-14 space-y-8 sm:space-y-10">
         {hasPeriods && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {parsed.periods!.map((p) => (
@@ -112,9 +112,9 @@ export default async function WarrantyPage() {
                 {parsed.secondaryText && parsed.secondaryLink && (
                   <Link
                     href={parsed.secondaryLink}
-                    className="px-5 py-2.5 rounded-lg border border-stone-300 text-navy-900 text-xs font-semibold uppercase tracking-wider hover:border-gold-500"
+                    className="btn-showroom btn-showroom-outline px-5 py-2.5 rounded-lg border border-stone-300 bg-white text-navy-900 text-xs font-semibold uppercase tracking-wider shadow-2xs"
                   >
-                    {parsed.secondaryText}
+                    <span>{parsed.secondaryText}</span>
                   </Link>
                 )}
               </div>

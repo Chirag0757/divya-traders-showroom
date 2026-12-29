@@ -300,9 +300,9 @@ export function AdminInquiriesTab({
                           <button
                             type="button"
                             onClick={() => updateStatus("products", inq.id, inq.status, noteText)}
-                            className="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-navy-800 transition-colors"
+                            className="btn-showroom btn-showroom-gold px-3.5 py-1.5 rounded-lg text-xs font-semibold"
                           >
-                            Save Note
+                            <span>Save Note</span>
                           </button>
                           <button
                             type="button"
@@ -388,9 +388,9 @@ export function AdminInquiriesTab({
                         <button
                           type="button"
                           onClick={() => updateStatus("contacts", c.id, c.status, noteText)}
-                          className="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-navy-800 transition-colors"
+                          className="btn-showroom btn-showroom-gold px-3.5 py-1.5 rounded-lg text-xs font-semibold"
                         >
-                          Save Note
+                          <span>Save Note</span>
                         </button>
                         <button
                           type="button"

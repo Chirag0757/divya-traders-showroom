@@ -19,10 +19,20 @@ function NavigationProgressInner() {
   const timerRef = useRef<number | null>(null);
   const overlayDelayRef = useRef<number | null>(null);
   const safetyRef = useRef<number | null>(null);
+  const hasMountedRef = useRef(false);
 
   const searchKey = searchParams?.toString() ?? "";
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const win = window as Window & { __dtSpaDepth?: number };
+      if (!hasMountedRef.current) {
+        hasMountedRef.current = true;
+        win.__dtSpaDepth = win.__dtSpaDepth ?? 0;
+      } else {
+        win.__dtSpaDepth = (win.__dtSpaDepth ?? 0) + 1;
+      }
+    }
     if (timerRef.current) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
@@ -122,7 +132,7 @@ function NavigationProgressInner() {
         />
       </div>
       {showOverlay && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/30 backdrop-blur-sm pointer-events-none transition-opacity duration-150">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-navy-950/28 backdrop-blur-sm pointer-events-none transition-opacity duration-150">
           <CenterTileLoader label="Loading..." />
         </div>
       )}

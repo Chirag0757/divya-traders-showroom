@@ -282,13 +282,13 @@ export function CollectionProductsClient({
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-navy-900 text-white text-xs font-bold uppercase tracking-wider hover:bg-navy-800 transition-colors"
+              className="btn-showroom btn-showroom-gold inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider"
             >
-              Reset All Filters
+              <span>Reset All Filters</span>
             </button>
           </div>
         ) : (
-          <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7 transition-opacity duration-200 ${loading ? "opacity-55" : ""}`}>
+          <div className={`grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-7 transition-opacity duration-200 ${loading ? "opacity-55" : ""}`}>
             {paged.items.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

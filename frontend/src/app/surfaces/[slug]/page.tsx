@@ -47,7 +47,7 @@ export default async function SurfaceDetailPage({
 
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
-      <section className="relative light-hero-band py-16 overflow-hidden">
+      <section className="relative light-hero-band py-10 sm:py-16 overflow-hidden">
         <img
           src={data.surface.imageUrl}
           alt={data.surface.name}
@@ -95,7 +95,7 @@ export default async function SurfaceDetailPage({
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 space-y-14">
+      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-8 sm:pt-12 space-y-10 sm:space-y-14">
         {/* Related Collections */}
         {data.relatedCategories.length > 0 && (
           <div>

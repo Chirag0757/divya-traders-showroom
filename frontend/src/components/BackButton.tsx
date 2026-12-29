@@ -22,11 +22,22 @@ export function BackButton({
 
   const handleBack = () => {
     triggerNavigationLoader();
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(fallbackHref);
+    if (typeof window !== "undefined") {
+      const win = window as Window & { __dtSpaDepth?: number };
+      let hasSameOriginReferrer = false;
+      if (document.referrer) {
+        try {
+          hasSameOriginReferrer = new URL(document.referrer).origin === window.location.origin;
+        } catch {
+          hasSameOriginReferrer = false;
+        }
+      }
+      if ((win.__dtSpaDepth ?? 0) > 0 || hasSameOriginReferrer) {
+        router.back();
+        return;
+      }
     }
+    router.push(fallbackHref);
   };
 
   const styles =

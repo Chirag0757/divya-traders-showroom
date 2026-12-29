@@ -74,15 +74,15 @@ export function PaginationBar({
   };
 
   const navBtnBase =
-    "inline-flex items-center justify-center w-8 h-8 rounded-lg border border-stone-200 bg-white text-navy-900 hover:border-gold-500 hover:text-gold-600 disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:border-stone-200 disabled:hover:text-navy-900 transition-colors";
+    "inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg border border-stone-200 bg-white text-navy-900 hover:border-gold-500 hover:text-gold-600 disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:border-stone-200 disabled:hover:text-navy-900 transition-colors";
 
   return (
     <div
       className={`${
         compact
-          ? "px-4 py-3 border-t border-stone-200 bg-stone-50/90"
-          : "px-5 py-4 rounded-2xl border border-stone-200 bg-white shadow-xs"
-      } flex flex-col sm:flex-row items-center justify-between gap-3 text-xs`}
+          ? "px-3 py-2.5 sm:px-4 sm:py-3 border-t border-stone-200 bg-stone-50/90"
+          : "px-3 py-3 sm:px-5 sm:py-4 rounded-xl sm:rounded-2xl border border-stone-200 bg-white shadow-xs"
+      } flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3 text-[11px] sm:text-xs`}
     >
       <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 text-slate-600">
         <span className="font-mono">
@@ -143,7 +143,7 @@ export function PaginationBar({
                 disabled={loading}
                 aria-current={token === safePage ? "page" : undefined}
                 onClick={() => go(token)}
-                className={`min-w-8 h-8 px-2 rounded-lg border text-xs font-semibold transition-all ${
+                className={`min-w-7 h-7 sm:min-w-8 sm:h-8 px-1.5 sm:px-2 rounded-lg border text-[11px] sm:text-xs font-semibold transition-all ${
                   token === safePage
                     ? "bg-navy-900 text-white border-navy-900 shadow-xs"
                     : "bg-white text-navy-900 border-stone-200 hover:border-gold-500 hover:text-gold-600"

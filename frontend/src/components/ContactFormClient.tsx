@@ -52,9 +52,9 @@ export function ContactFormClient() {
           <button
             type="button"
             onClick={() => setResult(null)}
-            className="mt-2 px-6 py-2.5 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400"
+            className="btn-showroom btn-showroom-gold mt-2 px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider shadow-xs"
           >
-            Send Another Message
+            <span>Send Another Message</span>
           </button>
         </div>
       </div>

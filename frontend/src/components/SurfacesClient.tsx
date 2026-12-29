@@ -80,7 +80,7 @@ export function SurfacesClient({ initialPage, listHeading }: SurfacesClientProps
           </div>
         ) : (
           <div
-            className={`grid grid-cols-1 md:grid-cols-2 gap-8 transition-opacity duration-200 ${
+            className={`grid grid-cols-2 lg:grid-cols-2 gap-3 sm:gap-6 lg:gap-8 transition-opacity duration-200 ${
               loading ? "opacity-55" : ""
             }`}
           >
@@ -88,40 +88,42 @@ export function SurfacesClient({ initialPage, listHeading }: SurfacesClientProps
               <Link
                 key={surface.id}
                 href={`/surfaces/${surface.slug}`}
-                className="group bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-xl hover:border-gold-400/60 transition-all duration-300 grid grid-cols-1 sm:grid-cols-12"
+                className="group bg-white rounded-xl sm:rounded-2xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-xl hover:border-gold-400/70 transition-all duration-300 grid grid-cols-1 lg:grid-cols-12"
               >
-                <div className="sm:col-span-5 relative aspect-[4/3] sm:aspect-auto overflow-hidden">
+                <div className="lg:col-span-5 relative aspect-square lg:aspect-auto overflow-hidden">
                   <img
                     src={surface.imageUrl}
                     alt={surface.name}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   />
                 </div>
-                <div className="sm:col-span-7 p-6 flex flex-col justify-between">
+                <div className="lg:col-span-7 p-3 sm:p-6 flex flex-col justify-between">
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-widest text-gold-600">
-                      360° Room Available
+                    <span className="text-[9px] sm:text-[11px] font-bold uppercase tracking-wider sm:tracking-widest text-gold-600">
+                      360° Room
+                      <span className="hidden sm:inline"> Available</span>
                     </span>
-                    <h3 className="font-display text-3xl font-semibold text-navy-950 mt-1 group-hover:text-gold-600 transition-colors">
+                    <h3 className="font-display text-lg sm:text-3xl font-semibold text-navy-950 mt-0.5 sm:mt-1 group-hover:text-gold-600 transition-colors leading-snug">
                       {surface.name}
                     </h3>
-                    <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-slate-600 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">
                       {surface.description}
                     </p>
-                    <div className="mt-4 flex flex-wrap gap-1.5">
+                    <div className="mt-2 sm:mt-4 hidden sm:flex flex-wrap gap-1.5">
                       {surface.recommendedSpecs.slice(0, 3).map((spec) => (
                         <span
                           key={spec}
-                          className="px-2.5 py-1 rounded-md bg-stone-100 text-[11px] font-medium text-navy-900"
+                          className="px-2.5 py-1 rounded-md bg-navy-50 text-[11px] font-medium text-navy-900"
                         >
                           {spec}
                         </span>
                       ))}
                     </div>
                   </div>
-                  <div className="mt-5 pt-4 border-t border-stone-100 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-navy-900 group-hover:text-gold-600">
-                    <span>Explore {surface.name} Designs</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  <div className="mt-2.5 sm:mt-5 pt-2 sm:pt-4 border-t border-stone-100 inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-navy-900 group-hover:text-gold-600">
+                    <span className="sm:hidden">Explore</span>
+                    <span className="hidden sm:inline">Explore {surface.name} Designs</span>
+                    <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-1 transition-transform shrink-0" />
                   </div>
                 </div>
               </Link>

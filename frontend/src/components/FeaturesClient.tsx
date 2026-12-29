@@ -97,22 +97,22 @@ export function FeaturesClient({ initialPage, listHeading }: FeaturesClientProps
           </div>
         ) : (
           <div
-            className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 transition-opacity duration-200 ${
+            className={`grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 lg:gap-7 transition-opacity duration-200 ${
               loading ? "opacity-55" : ""
             }`}
           >
             {paged.items.map((f) => (
               <div
                 key={f.id}
-                className="bg-white rounded-2xl p-8 border border-stone-200 shadow-xs hover:shadow-lg transition-shadow"
+                className="bg-white rounded-xl sm:rounded-2xl p-3.5 sm:p-8 border border-stone-200 shadow-xs hover:shadow-lg hover:border-gold-400/70 transition-all"
               >
-                <div className="w-14 h-14 rounded-2xl bg-gold-100 border border-gold-400/30 flex items-center justify-center mb-5">
+                <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-gold-100 border border-gold-400/35 flex items-center justify-center mb-3 sm:mb-5">
                   {renderFeatureIcon(f.iconName)}
                 </div>
-                <h3 className="font-display text-2xl font-semibold text-navy-950">{f.title}</h3>
-                <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">{f.description}</p>
+                <h3 className="font-display text-[15px] sm:text-2xl font-semibold text-navy-950 leading-snug">{f.title}</h3>
+                <p className="mt-1.5 sm:mt-2.5 text-[11px] sm:text-sm text-slate-600 leading-snug sm:leading-relaxed line-clamp-3 sm:line-clamp-none">{f.description}</p>
                 {f.technicalNote && (
-                  <div className="mt-5 pt-4 border-t border-stone-100 text-xs font-mono text-navy-800">
+                  <div className="mt-2.5 sm:mt-5 pt-2 sm:pt-4 border-t border-stone-100 text-[9px] sm:text-xs font-mono text-navy-800 truncate sm:whitespace-normal">
                     {f.technicalNote}
                   </div>
                 )}

@@ -1038,9 +1038,9 @@ export function RoomVisualizer360({
                     <button
                       type="button"
                       onClick={onRetryTiles}
-                      className="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-navy-800 transition-colors"
+                      className="btn-showroom btn-showroom-gold px-3.5 py-1.5 rounded-lg text-xs font-semibold"
                     >
-                      Retry
+                      <span>Retry</span>
                     </button>
                   )}
                 </div>

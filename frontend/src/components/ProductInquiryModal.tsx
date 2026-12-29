@@ -226,10 +226,10 @@ export function ProductInquiryModal({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-lg bg-gold-500 text-navy-950 font-semibold text-sm uppercase tracking-wider hover:bg-gold-400 transition-colors disabled:opacity-60"
+              className="btn-showroom btn-showroom-gold w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-lg font-semibold text-sm uppercase tracking-wider disabled:opacity-60 shadow-xs"
             >
               <Send className="w-4 h-4" />
-              {submitting ? "Submitting..." : `Submit ${inquiryType}`}
+              <span>{submitting ? "Submitting..." : `Submit ${inquiryType}`}</span>
             </button>
           </form>
         )}

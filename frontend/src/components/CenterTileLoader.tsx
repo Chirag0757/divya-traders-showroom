@@ -15,16 +15,22 @@ export function CenterTileLoader({
 }: CenterTileLoaderProps) {
   if (compact) {
     return (
-      <div className="flex items-center justify-center bg-transparent pointer-events-none select-none">
-        <div className="relative w-9 h-9 flex items-center justify-center">
-          <span className="absolute inset-0 rounded-full border-2 border-gold-500/30 border-t-gold-500 animate-spin" />
-          <div className="grid grid-cols-2 gap-0.5 w-4 h-4 animate-pulse">
-            <span className="rounded-[2px] bg-navy-900" />
-            <span className="rounded-[2px] bg-gold-500" />
-            <span className="rounded-[2px] bg-gold-500" />
-            <span className="rounded-[2px] bg-navy-900" />
-          </div>
+      <div
+        role="status"
+        aria-live="polite"
+        className="inline-flex items-center gap-2.5 bg-white/95 border border-stone-200 rounded-xl px-3 py-2 shadow-sm pointer-events-none select-none"
+      >
+        <div className="dt-mosaic-grid w-8 h-8 !p-[3px] !gap-[2px] !rounded-md !shadow-none !border-stone-200/80">
+          <span className="dt-mosaic-tile !rounded-[2px]" />
+          <span className="dt-mosaic-tile !rounded-[2px]" />
+          <span className="dt-mosaic-tile !rounded-[2px]" />
+          <span className="dt-mosaic-tile !rounded-[2px]" />
         </div>
+        {label && (
+          <span className="text-[11px] font-semibold tracking-wide text-navy-900">
+            {label}
+          </span>
+        )}
       </div>
     );
   }
@@ -33,27 +39,32 @@ export function CenterTileLoader({
     <div
       role="status"
       aria-live="polite"
-      className="flex flex-col items-center justify-center gap-3 bg-transparent pointer-events-none select-none"
+      className="flex flex-col items-center justify-center gap-3 px-6 py-5 rounded-2xl bg-white/95 backdrop-blur-sm border border-stone-200/90 shadow-[0_14px_36px_-12px_rgba(10,35,62,0.22)] pointer-events-none select-none"
     >
-      <div className="relative w-16 h-16 flex items-center justify-center">
-        {/* Outer rotating gold ring */}
-        <span className="dt-loader-ring-outer" />
-        {/* Inner counter-rotating navy ring */}
-        <span className="dt-loader-ring-inner" />
-        {/* Interlocking 2x2 architectural tile diamond */}
-        <div className="dt-loader-tiles">
-          <span className="bg-navy-900" />
-          <span className="bg-gold-500" />
-          <span className="bg-gold-500" />
-          <span className="bg-navy-900" />
-        </div>
+      {/* Compact 2×2 porcelain tile-laying mosaic */}
+      <div className="dt-mosaic-grid w-11 h-11">
+        <span className="dt-mosaic-tile" />
+        <span className="dt-mosaic-tile" />
+        <span className="dt-mosaic-tile" />
+        <span className="dt-mosaic-tile" />
       </div>
+
+      {/* Tasteful compact company logo */}
+      <div className="h-7 overflow-hidden flex items-center justify-center">
+        <img
+          src="/images/divya-traders-logo.png"
+          alt="Divya Traders"
+          className="h-8 w-auto object-contain"
+        />
+      </div>
+
+      {/* Subtle hairline progress bar */}
+      <div className="w-24 h-[2px] rounded-full dt-loader-shimmer" />
+
       {label && (
         <span
-          className={`text-[11px] font-bold uppercase tracking-[0.22em] px-3.5 py-1 rounded-full backdrop-blur-sm ${
-            lightText
-              ? "text-gold-400 bg-navy-950/75 border border-gold-400/25 shadow-md"
-              : "text-navy-950 bg-white/90 border border-stone-200/80 shadow-md"
+          className={`text-[10px] font-semibold uppercase tracking-[0.18em] ${
+            lightText ? "text-gold-600" : "text-slate-500"
           }`}
         >
           {label}

@@ -43,8 +43,8 @@ export default async function PacardServicesPage({
 
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
-      <section className="light-hero-band py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="light-hero-band py-10 sm:py-16">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="mb-5">
             <BackButton fallbackHref="/" variant="light" />
           </div>
@@ -67,7 +67,7 @@ export default async function PacardServicesPage({
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-14">
         <ServicesClient initialPage={initialPage} />
       </section>
     </div>

@@ -36,10 +36,11 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
 
   return (
     <footer className="bg-[#f2ece3] text-slate-600 border-t border-[#e2d8c9]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
+      <div className="h-[3px] bg-gradient-to-r from-navy-900 via-gold-500 to-navy-900" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-x-6 gap-y-8 sm:gap-10">
           {/* Brand Summary */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="col-span-2 lg:col-span-2 space-y-4">
             <div className="inline-flex bg-white px-4 py-2.5 rounded-xl border border-stone-200 shadow-xs">
               <img
                 src="/images/divya-traders-logo.png"
@@ -53,23 +54,24 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href="/catalog"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gold-500 text-navy-950 font-semibold text-xs uppercase tracking-wider hover:bg-gold-400 transition-colors"
+                className="btn-showroom btn-showroom-gold inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-xs uppercase tracking-wider shadow-xs"
               >
                 <FileDown className="w-4 h-4" />
-                View Tile Catalog
+                <span>View Tile Catalog</span>
               </Link>
               <Link
                 href="/contact"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-stone-300 bg-white/80 text-navy-950 font-medium text-xs uppercase tracking-wider hover:border-gold-500 hover:text-gold-600 transition-colors"
+                className="btn-showroom btn-showroom-outline inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-stone-300 bg-white/90 text-navy-950 font-medium text-xs uppercase tracking-wider shadow-2xs"
               >
-                Request Consultation
+                <span>Request Consultation</span>
               </Link>
             </div>
           </div>
 
           {/* Quick Links */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-widest text-gold-600 mb-4">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-navy-900 mb-3 sm:mb-4 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-gold-500" />
               Quick Navigation
             </h3>
             <ul className="space-y-2.5 text-sm">
@@ -86,7 +88,8 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
 
           {/* Collections & Surfaces */}
           <div>
-            <h3 className="text-xs font-bold uppercase tracking-widest text-gold-600 mb-4">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-navy-900 mb-3 sm:mb-4 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-gold-500" />
               Collections &amp; Surfaces
             </h3>
             <ul className="space-y-2.5 text-sm">
@@ -113,8 +116,9 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
           </div>
 
           {/* Resources & Contact */}
-          <div>
-            <h3 className="text-xs font-bold uppercase tracking-widest text-gold-600 mb-4">
+          <div className="col-span-2 lg:col-span-1">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-navy-900 mb-3 sm:mb-4 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-gold-500" />
               Resources &amp; Showroom
             </h3>
             <ul className="space-y-2.5 text-sm mb-5">

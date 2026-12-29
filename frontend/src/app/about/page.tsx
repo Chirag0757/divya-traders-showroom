@@ -59,8 +59,8 @@ export default async function AboutPage() {
   return (
     <div className="bg-stone-50 min-h-screen">
       {(aboutBlock?.subtitle || aboutBlock?.title || parsed.story) && (
-        <section className="light-hero-band py-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <section className="light-hero-band py-10 sm:py-20">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
             {aboutBlock?.subtitle && (
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
                 {aboutBlock.subtitle}
@@ -82,7 +82,7 @@ export default async function AboutPage() {
 
       {achievements.length > 0 && <AchievementCounters stats={achievements} />}
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-14">
+      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10 sm:space-y-14">
         {(hasVision || hasMission) && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             {hasVision && (
@@ -155,21 +155,22 @@ export default async function AboutPage() {
             </div>
             {(parsed.cta.primaryText && parsed.cta.primaryLink) ||
             (parsed.cta.secondaryText && parsed.cta.secondaryLink) ? (
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 {parsed.cta.primaryText && parsed.cta.primaryLink && (
                   <Link
                     href={parsed.cta.primaryLink}
-                    className="btn-showroom btn-showroom-gold inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400"
+                    className="group btn-showroom btn-showroom-gold inline-flex items-center gap-2 px-6 py-3 rounded-lg text-xs font-bold uppercase tracking-wider shadow-xs"
                   >
-                    {parsed.cta.primaryText} <ArrowRight className="w-4 h-4" />
+                    <span>{parsed.cta.primaryText}</span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
                   </Link>
                 )}
                 {parsed.cta.secondaryText && parsed.cta.secondaryLink && (
                   <Link
                     href={parsed.cta.secondaryLink}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400"
+                    className="btn-showroom btn-showroom-outline inline-flex items-center gap-2 px-6 py-3 rounded-lg border border-stone-300 bg-white text-navy-950 text-xs font-bold uppercase tracking-wider shadow-2xs"
                   >
-                    {parsed.cta.secondaryText}
+                    <span>{parsed.cta.secondaryText}</span>
                   </Link>
                 )}
               </div>

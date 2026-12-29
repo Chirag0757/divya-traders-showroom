@@ -38,9 +38,9 @@ export default async function SearchPage({
             />
             <button
               type="submit"
-              className="px-6 py-3 rounded-lg bg-gold-500 text-navy-950 font-bold text-xs uppercase tracking-wider hover:bg-gold-400"
+              className="btn-showroom btn-showroom-gold px-6 py-3 rounded-lg font-bold text-xs uppercase tracking-wider shadow-xs"
             >
-              Search
+              <span>Search</span>
             </button>
           </form>
         </div>

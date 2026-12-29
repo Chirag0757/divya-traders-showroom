@@ -87,7 +87,7 @@ export function Product360PageClient({
               </Link>
               <Link
                 href={`/collections/${product.categorySlug}`}
-                className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gold-400/50 bg-gold-100/70 text-gold-600 text-xs font-semibold uppercase tracking-wider"
+                className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-gold-400/60 bg-gold-100/70 text-gold-600 text-xs font-semibold uppercase tracking-wider shadow-2xs"
               >
                 <Layers className="w-3.5 h-3.5" />
                 <span>{product.categoryName}</span>
@@ -189,9 +189,9 @@ export function Product360PageClient({
           <div className="flex flex-wrap gap-2.5">
             <Link
               href={`/products/${product.slug}`}
-              className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-navy-900 bg-white text-navy-900 text-xs font-bold uppercase tracking-wider"
+              className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-stone-300 bg-white text-navy-900 text-xs font-bold uppercase tracking-wider shadow-2xs"
             >
-              <Grid className="w-4 h-4" />
+              <Grid className="w-4 h-4 text-gold-600" />
               <span>View Full Specs</span>
             </Link>
           </div>

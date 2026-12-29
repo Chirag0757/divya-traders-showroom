@@ -87,8 +87,8 @@ export default function OurServicePage() {
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
       {/* Header Band */}
-      <section className="light-hero-band py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="light-hero-band py-10 sm:py-16">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="mb-5">
             <BackButton fallbackHref="/" variant="light" />
           </div>
@@ -118,7 +118,7 @@ export default function OurServicePage() {
       </section>
 
       {/* Services Listing Grid */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-14">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-8">
           <h2 className="font-display text-2xl sm:text-3xl font-semibold text-navy-950">
             Smart Power Systems &amp; Solutions
@@ -128,37 +128,37 @@ export default function OurServicePage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
           {PACARD_POWER_SERVICES.map(({ code, category, title, description, url, Icon }) => (
             <a
               key={code}
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group bg-white rounded-2xl border border-stone-200 p-7 flex flex-col justify-between shadow-xs hover:shadow-lg hover:border-gold-400/70 transition-all duration-300"
+              className="group bg-white rounded-xl sm:rounded-2xl border border-stone-200 p-3.5 sm:p-7 flex flex-col justify-between shadow-xs hover:shadow-lg hover:border-gold-400/70 transition-all duration-300"
             >
               <div>
-                <div className="flex items-start justify-between gap-3 mb-5">
-                  <div className="w-12 h-12 rounded-xl bg-gold-50 border border-gold-300/60 text-gold-600 flex items-center justify-center group-hover:bg-navy-900 group-hover:border-navy-900 group-hover:text-gold-400 transition-colors duration-300">
-                    <Icon className="w-6 h-6" />
+                <div className="flex items-start justify-between gap-2 mb-3 sm:mb-5">
+                  <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-gold-50 border border-gold-300/60 text-gold-600 flex items-center justify-center group-hover:bg-gold-100 group-hover:border-gold-500 group-hover:text-navy-900 transition-colors duration-300 shrink-0">
+                    <Icon className="w-4 h-4 sm:w-6 sm:h-6" />
                   </div>
-                  <span className="px-2.5 py-1 rounded-md bg-stone-100 border border-stone-200/80 text-[10px] font-mono text-slate-500">
+                  <span className="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-navy-50 border border-navy-100 text-[8px] sm:text-[10px] font-mono text-navy-800 shrink-0">
                     {code}
                   </span>
                 </div>
 
-                <span className="text-[11px] font-bold uppercase tracking-widest text-gold-600">
+                <span className="text-[9px] sm:text-[11px] font-bold uppercase tracking-wider sm:tracking-widest text-gold-600 block truncate">
                   {category}
                 </span>
-                <h3 className="font-display text-2xl font-semibold text-navy-950 mt-1 group-hover:text-navy-800 transition-colors">
+                <h3 className="font-display text-[14px] sm:text-2xl font-semibold text-navy-950 mt-0.5 sm:mt-1 group-hover:text-navy-800 transition-colors leading-snug line-clamp-2 sm:line-clamp-none">
                   {title}
                 </h3>
-                <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">{description}</p>
+                <p className="mt-1 sm:mt-2.5 text-[11px] sm:text-sm text-slate-600 leading-snug sm:leading-relaxed line-clamp-2 sm:line-clamp-none">{description}</p>
               </div>
 
-              <div className="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-navy-900 group-hover:text-gold-600 transition-colors">
+              <div className="mt-3 sm:mt-6 pt-2.5 sm:pt-4 border-t border-stone-100 flex items-center justify-between text-[10px] sm:text-xs font-bold uppercase tracking-wider text-navy-900 group-hover:text-gold-600 transition-colors">
                 <span>Know More</span>
-                <ExternalLink className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
               </div>
             </a>
           ))}

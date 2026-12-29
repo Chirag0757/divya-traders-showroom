@@ -46,8 +46,8 @@ export default async function InstallationGuidePage({
 
   return (
     <div className="bg-stone-50 min-h-screen pb-20">
-      <section className="light-hero-band py-16">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="light-hero-band py-10 sm:py-16">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="mb-5">
             <BackButton fallbackHref="/" variant="light" />
           </div>
@@ -70,7 +70,7 @@ export default async function InstallationGuidePage({
         </div>
       </section>
 
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10">
+      <section className="max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-14 space-y-8 sm:space-y-10">
         {hasSteps && (
           <InstallationStepsClient steps={parsed.steps!} initialPage={initialPageNum} />
         )}

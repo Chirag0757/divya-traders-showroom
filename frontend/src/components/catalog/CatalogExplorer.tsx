@@ -149,62 +149,62 @@ export function CatalogExplorer({
   };
 
   return (
-    <div className="bg-[#FAFAFA] min-h-screen pb-20">
-      {/* Collection 2026 Architectural Header Band */}
-      <section className="relative bg-[#080808] text-white py-12 sm:py-14 border-b border-neutral-800 overflow-hidden">
-        {/* Subtle twin chevron lines matching PDF cover */}
+    <div className="bg-stone-50 min-h-screen pb-16 sm:pb-20">
+      {/* Divya Traders Architectural Header Band matched to Logo Navy & Gold */}
+      <section className="relative bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 text-white py-9 sm:py-14 border-b border-gold-500/30 overflow-hidden">
+        {/* Subtle twin architectural chevron lines */}
         <svg
           viewBox="0 0 1440 420"
           preserveAspectRatio="none"
-          className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
+          className="absolute inset-0 w-full h-full pointer-events-none opacity-25"
         >
-          <polyline points="1080,-20 760,210 1080,440" fill="none" stroke="#2D2D2D" strokeWidth="1.5" />
-          <polyline points="1240,-20 920,210 1240,440" fill="none" stroke="#2D2D2D" strokeWidth="1.5" />
+          <polyline points="1080,-20 760,210 1080,440" fill="none" stroke="#C1993E" strokeWidth="1.5" />
+          <polyline points="1240,-20 920,210 1240,440" fill="none" stroke="#D5B464" strokeWidth="1.2" />
         </svg>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-5">
+        <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="mb-4 sm:mb-5">
             <BackButton
               fallbackHref="/"
               variant="outline"
-              className="!bg-transparent !border-neutral-700 !text-white hover:!bg-white hover:!text-[#111111] !rounded-none"
+              className="!bg-white/10 !border-gold-400/45 !text-white hover:!bg-gold-500 hover:!text-navy-950 !rounded-lg"
             />
           </div>
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6">
             <div>
-              <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.26em] text-neutral-300">
-                <span className="w-2 h-2 bg-[#D61F26]" />
+              <span className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.22em] text-gold-300">
+                <span className="w-2 h-2 rounded-xs bg-gold-500" />
                 {headerBlock?.subtitle || "COLLECTION 2026"}
               </span>
-              <h1 className="font-sans text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-white mt-2">
+              <h1 className="font-display text-2xl sm:text-5xl font-bold uppercase tracking-tight text-white mt-1.5 sm:mt-2">
                 {headerBlock?.title || "ARCHITECTURAL CATALOG"}
               </h1>
               {headerMeta.description && (
-                <p className="mt-2.5 text-neutral-300 max-w-2xl text-sm sm:text-base leading-relaxed">
+                <p className="mt-2 text-stone-200/90 max-w-2xl text-xs sm:text-base leading-relaxed">
                   {headerMeta.description}
                 </p>
               )}
             </div>
 
             {/* Minimalist Architectural KPIs */}
-            <div className="flex items-center gap-6 bg-[#121212] border border-neutral-800 px-6 py-4 shrink-0">
+            <div className="flex items-center justify-between sm:justify-start gap-4 sm:gap-6 bg-navy-950/60 border border-gold-500/30 rounded-xl px-4 py-3 sm:px-6 sm:py-4 backdrop-blur-xs shrink-0">
               <div>
-                <p className="text-2xl font-sans font-extrabold text-white">{categories.length}</p>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-neutral-400">
+                <p className="text-xl sm:text-2xl font-display font-bold text-white">{categories.length}</p>
+                <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-stone-300">
                   {headerMeta.categoriesLabel || "Collections"}
                 </p>
               </div>
-              <div className="h-9 w-px bg-neutral-800" />
+              <div className="h-8 sm:h-9 w-px bg-gold-500/25" />
               <div>
-                <p className="text-2xl font-sans font-extrabold text-[#D61F26]">{totalCatalogDesigns}</p>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-neutral-400">
+                <p className="text-xl sm:text-2xl font-display font-bold text-gold-400">{totalCatalogDesigns}</p>
+                <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-stone-300">
                   {headerMeta.designsLabel || "Surface Designs"}
                 </p>
               </div>
-              <div className="h-9 w-px bg-neutral-800" />
+              <div className="h-8 sm:h-9 w-px bg-gold-500/25" />
               <div>
-                <p className="text-2xl font-sans font-extrabold text-white">{catalogs.length}</p>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-neutral-400">
+                <p className="text-xl sm:text-2xl font-display font-bold text-white">{catalogs.length}</p>
+                <p className="text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-stone-300">
                   {headerMeta.pdfsLabel || "PDF Editions"}
                 </p>
               </div>
@@ -214,7 +214,7 @@ export function CatalogExplorer({
       </section>
 
       {/* Sticky Category Filter & Mode Bar */}
-      <section className="sticky top-[80px] z-30 bg-white/95 backdrop-blur-md border-b border-neutral-200 shadow-xs">
+      <section className="sticky top-[64px] lg:top-[74px] z-30 bg-white/95 backdrop-blur-md border-b border-stone-200 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3.5">
           {/* Top Row: Search + View Mode Toggle */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -400,21 +400,21 @@ export function CatalogExplorer({
               </div>
             ) : (
               <div
-                className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 transition-opacity duration-200 ${
+                className={`grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 transition-opacity duration-200 ${
                   loading ? "opacity-55" : ""
                 }`}
               >
                 {paged.items.map((tile) => (
                   <div
                     key={tile.id}
-                    className="group bg-white border border-neutral-200 hover:border-[#111111] overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
+                    className="group bg-white rounded-xl border border-stone-200 hover:border-gold-500 overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
                   >
                     <div
                       onClick={() => {
                         setModalPreviewRepeat(false);
                         setSelectedProduct(tile);
                       }}
-                      className="relative aspect-[4/3] bg-neutral-100 overflow-hidden cursor-pointer"
+                      className="relative aspect-square sm:aspect-[4/3] bg-stone-100 overflow-hidden cursor-pointer"
                     >
                       <TileImage
                         src={tile.primaryImageUrl}
@@ -446,62 +446,63 @@ export function CatalogExplorer({
                         <Link
                           href={`/products/${tile.slug}/360`}
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1 px-2.5 py-1 bg-[#D61F26] text-white text-[10px] font-bold uppercase tracking-wider hover:bg-red-700 transition-colors"
+                          className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 z-20 inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md bg-gold-500 text-navy-950 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider hover:bg-gold-400 transition-colors"
                         >
-                          <Box className="w-3 h-3" />
-                          <span>360° View</span>
+                          <Box className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                          <span>360°</span>
                         </Link>
                       )}
                     </div>
 
                     {/* Spec Sheet Card Body */}
-                    <div className="p-4 flex-1 flex flex-col justify-between">
+                    <div className="p-2.5 sm:p-4 flex-1 flex flex-col justify-between">
                       <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D61F26]">
+                        <div className="flex items-center justify-between gap-1 sm:gap-2">
+                          <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider sm:tracking-[0.18em] text-gold-600 truncate">
                             {tile.categoryName}
                           </p>
-                          <span className="text-[10px] font-mono text-neutral-500">{tile.thickness}</span>
+                          <span className="text-[9px] sm:text-[10px] font-mono text-slate-500 shrink-0 hidden sm:inline">{tile.thickness}</span>
                         </div>
-                        <h3 className="font-sans text-lg font-extrabold uppercase tracking-tight text-[#111111] border-b border-neutral-900 pb-1.5 mt-1 line-clamp-1">
+                        <h3 className="font-display text-[14px] sm:text-lg font-bold tracking-tight text-navy-950 border-b border-navy-900/15 pb-1 sm:pb-1.5 mt-0.5 sm:mt-1 line-clamp-1">
                           {tile.name}
                         </h3>
 
-                        <div className="mt-2.5 grid grid-cols-2 gap-2 text-[11px] text-neutral-600">
+                        <div className="mt-1.5 sm:mt-2.5 grid grid-cols-2 gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] text-slate-600">
                           <div>
-                            <span className="block text-[9px] uppercase tracking-wider text-neutral-400">
+                            <span className="block text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400">
                               Sizes
                             </span>
-                            <span className="font-semibold text-[#111111] line-clamp-1">
+                            <span className="font-semibold text-navy-950 line-clamp-1">
                               {tile.dimensions.split("/")[0].trim()}
                             </span>
                           </div>
                           <div>
-                            <span className="block text-[9px] uppercase tracking-wider text-neutral-400">
+                            <span className="block text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400">
                               Surface
                             </span>
-                            <span className="font-semibold text-[#111111] line-clamp-1">
+                            <span className="font-semibold text-navy-950 line-clamp-1">
                               {tile.finishes[0] || "Porcelain"}
                             </span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="mt-3.5 pt-3 border-t border-neutral-100 flex items-center justify-between gap-2">
+                      <div className="mt-2.5 sm:mt-3.5 pt-2 sm:pt-3 border-t border-stone-100 flex items-center justify-between gap-1.5 sm:gap-2">
                         <button
                           type="button"
                           onClick={() => {
                             setModalPreviewRepeat(false);
                             setSelectedProduct(tile);
                           }}
-                          className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#111111] hover:text-[#D61F26]"
+                          className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-navy-900 hover:text-gold-600"
                         >
-                          <Eye className="w-3.5 h-3.5" />
-                          Spec Sheet
+                          <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                          <span className="sm:hidden">Spec</span>
+                          <span className="hidden sm:inline">Spec Sheet</span>
                         </button>
                         <Link
                           href={`/products/${tile.slug}`}
-                          className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#D61F26] hover:underline"
+                          className="inline-flex items-center gap-0.5 sm:gap-1 text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gold-600 hover:text-navy-900"
                         >
                           Details
                           <ArrowRight className="w-3 h-3" />
@@ -530,54 +531,54 @@ export function CatalogExplorer({
         )}
 
         {viewMode === "pdfs" && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-7">
             {catalogs.map((doc) => {
               const downloadUrl = `/api/catalogs/${doc.id}/download`;
               return (
                 <div
                   key={doc.id}
-                  className="bg-white border border-neutral-200 hover:border-[#111111] overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
+                  className="bg-white rounded-xl border border-stone-200 hover:border-gold-500 overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
                 >
-                  <div className="relative aspect-[16/10] bg-[#0A0A0A] overflow-hidden">
+                  <div className="relative aspect-[4/3] sm:aspect-[16/10] bg-navy-950 overflow-hidden">
                     <img
                       src={doc.coverImageUrl || "/images/hero-marble-living.jpg"}
                       alt={doc.title}
                       className="w-full h-full object-cover opacity-80"
                     />
-                    <span className="absolute top-3 left-3 px-3 py-1 bg-[#111111] text-white text-[10px] font-bold uppercase tracking-[0.2em] border-l-2 border-[#D61F26]">
+                    <span className="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 py-0.5 sm:px-3 sm:py-1 rounded-xs bg-navy-950/90 text-gold-300 text-[8px] sm:text-[10px] font-bold uppercase tracking-[0.16em] border-l-2 border-gold-500">
                       {doc.edition}
                     </span>
                   </div>
-                  <div className="p-6 flex-1 flex flex-col">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D61F26]">
+                  <div className="p-3 sm:p-6 flex-1 flex flex-col">
+                    <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider sm:tracking-[0.2em] text-gold-600 truncate">
                       {doc.categoryTag}
                     </span>
-                    <h2 className="font-sans text-xl font-extrabold uppercase tracking-tight text-[#111111] mt-1">
+                    <h2 className="font-display text-[15px] sm:text-xl font-bold tracking-tight text-navy-950 mt-0.5 sm:mt-1 line-clamp-2 sm:line-clamp-none">
                       {doc.title}
                     </h2>
-                    <p className="mt-2 text-sm text-neutral-600 leading-relaxed flex-1">
+                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-slate-600 leading-snug sm:leading-relaxed flex-1 line-clamp-2 sm:line-clamp-none">
                       {doc.description}
                     </p>
-                    <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between text-xs font-mono text-neutral-500">
-                      <span>{doc.pageCount} Pages</span>
-                      <span>{doc.fileSizeLabel}</span>
+                    <div className="mt-2 sm:mt-4 pt-2 sm:pt-3 border-t border-stone-100 flex items-center justify-between text-[10px] sm:text-xs font-mono text-slate-500">
+                      <span>{doc.pageCount}p</span>
+                      <span className="truncate">{doc.fileSizeLabel}</span>
                     </div>
-                    <div className="mt-4 flex gap-2.5">
+                    <div className="mt-2.5 sm:mt-4 flex flex-col sm:flex-row gap-1.5 sm:gap-2.5">
                       <button
                         type="button"
                         onClick={() => setPreviewPdf(doc)}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 border border-[#111111] text-[#111111] text-xs font-bold uppercase tracking-wider hover:bg-[#111111] hover:text-white transition-colors"
+                        className="btn-showroom btn-showroom-outline flex-1 inline-flex items-center justify-center gap-1 py-2 px-2 sm:py-2.5 sm:px-3 border border-stone-300 bg-white text-navy-950 text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-lg"
                       >
-                        <Eye className="w-4 h-4" />
-                        View PDF
+                        <Eye className="w-3.5 h-3.5 text-gold-600" />
+                        <span>View</span>
                       </button>
                       <a
                         href={downloadUrl}
                         download
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 bg-[#D61F26] text-white text-xs font-bold uppercase tracking-wider hover:bg-red-700 transition-colors"
+                        className="btn-showroom btn-showroom-gold flex-1 inline-flex items-center justify-center gap-1 py-2 px-2 sm:py-2.5 sm:px-3 text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-lg"
                       >
-                        <FileDown className="w-4 h-4" />
-                        Download
+                        <FileDown className="w-3.5 h-3.5" />
+                        <span>PDF</span>
                       </a>
                     </div>
                   </div>
