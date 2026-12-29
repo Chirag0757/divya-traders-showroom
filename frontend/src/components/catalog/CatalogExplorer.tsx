@@ -149,108 +149,118 @@ export function CatalogExplorer({
   };
 
   return (
-    <div className="bg-stone-50 min-h-screen pb-20">
-      {/* Light Architectural Catalog Header */}
-      <section className="light-hero-band py-12 sm:py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="mb-4">
-            <BackButton fallbackHref="/" variant="light" />
+    <div className="bg-[#FAFAFA] min-h-screen pb-20">
+      {/* Collection 2026 Architectural Header Band */}
+      <section className="relative bg-[#080808] text-white py-12 sm:py-14 border-b border-neutral-800 overflow-hidden">
+        {/* Subtle twin chevron lines matching PDF cover */}
+        <svg
+          viewBox="0 0 1440 420"
+          preserveAspectRatio="none"
+          className="absolute inset-0 w-full h-full pointer-events-none opacity-45"
+        >
+          <polyline points="1080,-20 760,210 1080,440" fill="none" stroke="#2D2D2D" strokeWidth="1.5" />
+          <polyline points="1240,-20 920,210 1240,440" fill="none" stroke="#2D2D2D" strokeWidth="1.5" />
+        </svg>
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-5">
+            <BackButton
+              fallbackHref="/"
+              variant="outline"
+              className="!bg-transparent !border-neutral-700 !text-white hover:!bg-white hover:!text-[#111111] !rounded-none"
+            />
           </div>
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div>
-              {headerBlock?.subtitle && (
-                <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
-                  <Sparkles className="w-4 h-4" />
-                  {headerBlock.subtitle}
-                </span>
-              )}
-              {headerBlock?.title && (
-                <h1 className="font-display text-4xl sm:text-5xl font-semibold text-navy-950 mt-2">
-                  {headerBlock.title}
-                </h1>
-              )}
+              <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.26em] text-neutral-300">
+                <span className="w-2 h-2 bg-[#D61F26]" />
+                {headerBlock?.subtitle || "COLLECTION 2026"}
+              </span>
+              <h1 className="font-sans text-3xl sm:text-5xl font-extrabold uppercase tracking-tight text-white mt-2">
+                {headerBlock?.title || "ARCHITECTURAL CATALOG"}
+              </h1>
               {headerMeta.description && (
-                <p className="mt-2.5 text-slate-600 max-w-2xl text-sm sm:text-base">
+                <p className="mt-2.5 text-neutral-300 max-w-2xl text-sm sm:text-base leading-relaxed">
                   {headerMeta.description}
                 </p>
               )}
             </div>
 
-            {/* Summary KPIs */}
-            <div className="flex items-center gap-6 bg-white/90 border border-stone-200 shadow-xs rounded-2xl px-6 py-4 shrink-0">
+            {/* Minimalist Architectural KPIs */}
+            <div className="flex items-center gap-6 bg-[#121212] border border-neutral-800 px-6 py-4 shrink-0">
               <div>
-                <p className="text-2xl font-display font-semibold text-gold-600">{categories.length}</p>
-                {headerMeta.categoriesLabel && (
-                  <p className="text-[11px] uppercase tracking-wider text-slate-500">{headerMeta.categoriesLabel}</p>
-                )}
+                <p className="text-2xl font-sans font-extrabold text-white">{categories.length}</p>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-neutral-400">
+                  {headerMeta.categoriesLabel || "Collections"}
+                </p>
               </div>
-              <div className="h-9 w-px bg-stone-200" />
+              <div className="h-9 w-px bg-neutral-800" />
               <div>
-                <p className="text-2xl font-display font-semibold text-navy-950">{totalCatalogDesigns}</p>
-                {headerMeta.designsLabel && (
-                  <p className="text-[11px] uppercase tracking-wider text-slate-500">{headerMeta.designsLabel}</p>
-                )}
+                <p className="text-2xl font-sans font-extrabold text-[#D61F26]">{totalCatalogDesigns}</p>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-neutral-400">
+                  {headerMeta.designsLabel || "Surface Designs"}
+                </p>
               </div>
-              <div className="h-9 w-px bg-stone-200" />
+              <div className="h-9 w-px bg-neutral-800" />
               <div>
-                <p className="text-2xl font-display font-semibold text-gold-600">{catalogs.length}</p>
-                {headerMeta.pdfsLabel && (
-                  <p className="text-[11px] uppercase tracking-wider text-slate-500">{headerMeta.pdfsLabel}</p>
-                )}
+                <p className="text-2xl font-sans font-extrabold text-white">{catalogs.length}</p>
+                <p className="text-[10px] uppercase tracking-[0.2em] text-neutral-400">
+                  {headerMeta.pdfsLabel || "PDF Editions"}
+                </p>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Sticky Category Pills & Search Toolbar (Mysurface style) */}
-      <section className="sticky top-[80px] z-30 bg-white/95 backdrop-blur-md border-b border-stone-200 shadow-xs">
+      {/* Sticky Category Filter & Mode Bar */}
+      <section className="sticky top-[80px] z-30 bg-white/95 backdrop-blur-md border-b border-neutral-200 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3.5">
           {/* Top Row: Search + View Mode Toggle */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder="Search designs by code (DT-MB-101), name, finish..."
-                className="w-full pl-10 pr-4 py-2.5 text-sm bg-stone-100/90 border border-stone-200 rounded-full focus:outline-none focus:ring-2 focus:ring-gold-500/50 focus:bg-white transition-all"
+                className="w-full pl-10 pr-4 py-2.5 text-sm bg-neutral-50 border border-neutral-300 focus:outline-none focus:border-[#111111] focus:bg-white transition-all"
               />
             </div>
 
-            <div className="inline-flex items-center rounded-full bg-stone-100 p-1 border border-stone-200 self-start md:self-auto">
+            <div className="inline-flex items-center bg-neutral-100 p-1 border border-neutral-200 self-start md:self-auto">
               <button
                 type="button"
                 onClick={() => setViewMode("flipbook")}
-                className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                className={`inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-all ${
                   viewMode === "flipbook"
-                    ? "bg-navy-900 text-white shadow-xs"
-                    : "text-slate-600 hover:text-navy-900"
+                    ? "bg-[#111111] text-white"
+                    : "text-neutral-600 hover:text-[#111111]"
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                Notebook Flipbook
+                Lookbook Flipbook
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
-                className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                className={`inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-all ${
                   viewMode === "grid"
-                    ? "bg-navy-900 text-white shadow-xs"
-                    : "text-slate-600 hover:text-navy-900"
+                    ? "bg-[#111111] text-white"
+                    : "text-neutral-600 hover:text-[#111111]"
                 }`}
               >
                 <Grid className="w-3.5 h-3.5" />
-                Design Grid
+                Spec Grid
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("pdfs")}
-                className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                className={`inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition-all ${
                   viewMode === "pdfs"
-                    ? "bg-navy-900 text-white shadow-xs"
-                    : "text-slate-600 hover:text-navy-900"
+                    ? "bg-[#111111] text-white"
+                    : "text-neutral-600 hover:text-[#111111]"
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
@@ -259,24 +269,24 @@ export function CatalogExplorer({
             </div>
           </div>
 
-          {/* Category Pills Row (Mysurface style with counts) */}
+          {/* Category Pills Row */}
           {viewMode !== "pdfs" && (
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
               <button
                 type="button"
                 onClick={() => handleCategoryChange("all")}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${
+                className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all border ${
                   selectedCategory === "all"
-                    ? "bg-navy-900 text-white border-navy-900 shadow-xs"
-                    : "bg-white text-navy-900 border-stone-200 hover:bg-stone-100"
+                    ? "bg-[#111111] text-white border-[#111111]"
+                    : "bg-white text-[#111111] border-neutral-300 hover:border-[#111111]"
                 }`}
               >
-                <span>All Categories</span>
+                <span>All Collections</span>
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                  className={`px-1.5 py-0.5 text-[10px] font-mono ${
                     selectedCategory === "all"
-                      ? "bg-gold-500 text-navy-950 font-bold"
-                      : "bg-stone-100 text-slate-600"
+                      ? "bg-[#D61F26] text-white font-bold"
+                      : "bg-neutral-100 text-neutral-700"
                   }`}
                 >
                   {totalCatalogDesigns}
@@ -291,18 +301,18 @@ export function CatalogExplorer({
                     key={cat.id}
                     type="button"
                     onClick={() => handleCategoryChange(cat.slug)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all border ${
                       active
-                        ? "bg-navy-900 text-white border-navy-900 shadow-xs"
-                        : "bg-white text-navy-900 border-stone-200 hover:bg-stone-100"
+                        ? "bg-[#111111] text-white border-[#111111]"
+                        : "bg-white text-[#111111] border-neutral-300 hover:border-[#111111]"
                     }`}
                   >
                     <span>{cat.name}</span>
                     <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                      className={`px-1.5 py-0.5 text-[10px] font-mono ${
                         active
-                          ? "bg-gold-500 text-navy-950 font-bold"
-                          : "bg-stone-100 text-slate-600"
+                          ? "bg-[#D61F26] text-white font-bold"
+                          : "bg-neutral-100 text-neutral-700"
                       }`}
                     >
                       {count}
@@ -318,7 +328,7 @@ export function CatalogExplorer({
       {/* Main Catalog Workspace */}
       <section ref={workspaceRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 scroll-mt-36 space-y-6">
         {error && (
-          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+          <div className="p-4 bg-red-50 border border-red-200 text-red-700 text-sm">
             {error}
           </div>
         )}
@@ -326,12 +336,12 @@ export function CatalogExplorer({
         {viewMode === "flipbook" && (
           <div className="relative space-y-6">
             {loading && (
-              <div className="absolute inset-0 z-30 flex items-center justify-center bg-stone-50/65 backdrop-blur-[1px] rounded-2xl pointer-events-none">
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-white/75 backdrop-blur-[1px] pointer-events-none">
                 <CenterTileLoader compact label="Loading Page..." />
               </div>
             )}
             <NotebookFlipbook
-              categoryName={activeCategoryObj ? activeCategoryObj.name : headerMeta.flipbookTitle || ""}
+              categoryName={activeCategoryObj ? activeCategoryObj.name : headerMeta.flipbookTitle || "SHOWROOM"}
               flipbookLabel={headerMeta.flipbookLabel}
               categoryDescription={activeCategoryObj?.description}
               categoryCoverUrl={activeCategoryObj?.imageUrl}
@@ -360,61 +370,75 @@ export function CatalogExplorer({
         {viewMode === "grid" && (
           <div className="space-y-6 relative">
             {loading && (
-              <div className="absolute inset-0 z-30 flex items-start justify-center pt-20 bg-stone-50/65 backdrop-blur-[1px] rounded-2xl pointer-events-none">
+              <div className="absolute inset-0 z-30 flex items-start justify-center pt-20 bg-white/75 backdrop-blur-[1px] pointer-events-none">
                 <CenterTileLoader compact label="Loading Designs..." />
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-neutral-600">
               <p>
                 Showing{" "}
-                <span className="font-semibold text-navy-950">
+                <span className="font-bold text-[#111111]">
                   {paged.totalRecords === 0 ? 0 : (paged.pageNumber - 1) * CATALOG_PAGE_SIZE + 1}–
                   {Math.min(paged.pageNumber * CATALOG_PAGE_SIZE, paged.totalRecords)}
                 </span>{" "}
-                of <span className="font-semibold text-navy-950">{paged.totalRecords}</span> designs
+                of <span className="font-bold text-[#111111]">{paged.totalRecords}</span> designs
                 {activeCategoryObj ? ` in ${activeCategoryObj.name}` : ""}
               </p>
               <button
                 type="button"
                 onClick={() => setViewMode("flipbook")}
-                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gold-600 hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#D61F26] hover:underline"
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                Open as Notebook Flipbook
+                Open Lookbook Flipbook
               </button>
             </div>
 
             {paged.items.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-stone-200 p-14 text-center">
-                <p className="text-slate-600">No tile designs match your current filter.</p>
+              <div className="bg-white border border-neutral-200 p-14 text-center">
+                <p className="text-neutral-600">No tile designs match your current filter.</p>
               </div>
             ) : (
-              <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 gap-4 sm:gap-6 transition-opacity duration-200 ${loading ? "opacity-55" : ""}`}>
+              <div
+                className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 transition-opacity duration-200 ${
+                  loading ? "opacity-55" : ""
+                }`}
+              >
                 {paged.items.map((tile) => (
                   <div
                     key={tile.id}
-                    className="group bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-xl hover:border-gold-400/60 transition-all flex flex-col"
+                    className="group bg-white border border-neutral-200 hover:border-[#111111] overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
                   >
                     <div
                       onClick={() => {
                         setModalPreviewRepeat(false);
                         setSelectedProduct(tile);
                       }}
-                      className="relative aspect-square bg-stone-100 overflow-hidden cursor-pointer"
+                      className="relative aspect-[4/3] bg-neutral-100 overflow-hidden cursor-pointer"
                     >
                       <TileImage
                         src={tile.primaryImageUrl}
                         alt={tile.name}
-                        loading="lazy"
-                        showBrandLogo
-                        brandLogoSize="xs"
+                        hdWidth={720}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
-                      <span className="absolute top-2.5 left-2.5 z-20 px-2 py-0.5 rounded bg-navy-950/85 text-white text-[10px] font-mono">
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20 pointer-events-none" />
+
+                      {/* PRO DETAILING top-left mark (PDF style) */}
+                      <div className="absolute top-3 left-3 z-20 text-white">
+                        <span className="block w-2 h-2 bg-white mb-1" />
+                        <span className="text-[9px] font-bold uppercase tracking-wider leading-none block">
+                          PRO DETAILING
+                        </span>
+                      </div>
+
+                      {/* Product code bottom-left */}
+                      <span className="absolute bottom-3 left-3 z-20 px-2 py-0.5 bg-[#111111]/90 text-white text-[10px] font-mono tracking-wider">
                         {tile.productCode}
                       </span>
+
                       {tile.isOutOfStock && (
-                        <span className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 rounded bg-rose-600/95 text-white text-[9px] font-bold uppercase tracking-wider shadow-xs">
+                        <span className="absolute top-3 right-3 z-20 px-2 py-0.5 bg-[#D61F26] text-white text-[9px] font-bold uppercase tracking-wider">
                           Out of Stock
                         </span>
                       )}
@@ -422,7 +446,7 @@ export function CatalogExplorer({
                         <Link
                           href={`/products/${tile.slug}/360`}
                           onClick={(e) => e.stopPropagation()}
-                          className="btn-showroom btn-showroom-360 absolute bottom-2.5 right-2.5 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-gold-600 text-[10px] font-bold shadow-md"
+                          className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1 px-2.5 py-1 bg-[#D61F26] text-white text-[10px] font-bold uppercase tracking-wider hover:bg-red-700 transition-colors"
                         >
                           <Box className="w-3 h-3" />
                           <span>360° View</span>
@@ -430,34 +454,54 @@ export function CatalogExplorer({
                       )}
                     </div>
 
+                    {/* Spec Sheet Card Body */}
                     <div className="p-4 flex-1 flex flex-col justify-between">
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-gold-600">
-                          {tile.categoryName}
-                        </p>
-                        <h3 className="font-display text-lg font-semibold text-navy-950 line-clamp-1 mt-0.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#D61F26]">
+                            {tile.categoryName}
+                          </p>
+                          <span className="text-[10px] font-mono text-neutral-500">{tile.thickness}</span>
+                        </div>
+                        <h3 className="font-sans text-lg font-extrabold uppercase tracking-tight text-[#111111] border-b border-neutral-900 pb-1.5 mt-1 line-clamp-1">
                           {tile.name}
                         </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {tile.dimensions.split("/")[0].trim()} · {tile.finishes[0] || "Porcelain"}
-                        </p>
+
+                        <div className="mt-2.5 grid grid-cols-2 gap-2 text-[11px] text-neutral-600">
+                          <div>
+                            <span className="block text-[9px] uppercase tracking-wider text-neutral-400">
+                              Sizes
+                            </span>
+                            <span className="font-semibold text-[#111111] line-clamp-1">
+                              {tile.dimensions.split("/")[0].trim()}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[9px] uppercase tracking-wider text-neutral-400">
+                              Surface
+                            </span>
+                            <span className="font-semibold text-[#111111] line-clamp-1">
+                              {tile.finishes[0] || "Porcelain"}
+                            </span>
+                          </div>
+                        </div>
                       </div>
 
-                      <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between gap-2">
+                      <div className="mt-3.5 pt-3 border-t border-neutral-100 flex items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => {
                             setModalPreviewRepeat(false);
                             setSelectedProduct(tile);
                           }}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-navy-900 hover:text-gold-600"
+                          className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#111111] hover:text-[#D61F26]"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          Quick View
+                          Spec Sheet
                         </button>
                         <Link
                           href={`/products/${tile.slug}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-gold-600 hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#D61F26] hover:underline"
                         >
                           Details
                           <ArrowRight className="w-3 h-3" />
@@ -469,7 +513,6 @@ export function CatalogExplorer({
               </div>
             )}
 
-            {/* <<  <    1  2  3  4  >  >> Server-Side Pagination */}
             {paged.totalRecords > 0 && (
               <PaginationBar
                 pageNumber={paged.pageNumber}
@@ -487,35 +530,35 @@ export function CatalogExplorer({
         )}
 
         {viewMode === "pdfs" && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
             {catalogs.map((doc) => {
               const downloadUrl = `/api/catalogs/${doc.id}/download`;
               return (
                 <div
                   key={doc.id}
-                  className="bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-xl transition-all flex flex-col"
+                  className="bg-white border border-neutral-200 hover:border-[#111111] overflow-hidden shadow-xs hover:shadow-lg transition-all flex flex-col"
                 >
-                  <div className="relative aspect-[16/10] bg-navy-900 overflow-hidden">
+                  <div className="relative aspect-[16/10] bg-[#0A0A0A] overflow-hidden">
                     <img
                       src={doc.coverImageUrl || "/images/hero-marble-living.jpg"}
                       alt={doc.title}
-                      className="w-full h-full object-cover opacity-85"
+                      className="w-full h-full object-cover opacity-80"
                     />
-                    <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-navy-950/90 text-gold-400 text-[11px] font-bold uppercase tracking-wider">
+                    <span className="absolute top-3 left-3 px-3 py-1 bg-[#111111] text-white text-[10px] font-bold uppercase tracking-[0.2em] border-l-2 border-[#D61F26]">
                       {doc.edition}
                     </span>
                   </div>
                   <div className="p-6 flex-1 flex flex-col">
-                    <span className="text-[11px] font-bold uppercase tracking-widest text-gold-600">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D61F26]">
                       {doc.categoryTag}
                     </span>
-                    <h2 className="font-display text-2xl font-semibold text-navy-950 mt-1">
+                    <h2 className="font-sans text-xl font-extrabold uppercase tracking-tight text-[#111111] mt-1">
                       {doc.title}
                     </h2>
-                    <p className="mt-2 text-sm text-slate-600 leading-relaxed flex-1">
+                    <p className="mt-2 text-sm text-neutral-600 leading-relaxed flex-1">
                       {doc.description}
                     </p>
-                    <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-xs text-slate-500">
+                    <div className="mt-4 pt-3 border-t border-neutral-100 flex items-center justify-between text-xs font-mono text-neutral-500">
                       <span>{doc.pageCount} Pages</span>
                       <span>{doc.fileSizeLabel}</span>
                     </div>
@@ -523,7 +566,7 @@ export function CatalogExplorer({
                       <button
                         type="button"
                         onClick={() => setPreviewPdf(doc)}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg border border-navy-900 text-navy-900 text-xs font-bold uppercase tracking-wider hover:bg-navy-900 hover:text-white transition-colors"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 border border-[#111111] text-[#111111] text-xs font-bold uppercase tracking-wider hover:bg-[#111111] hover:text-white transition-colors"
                       >
                         <Eye className="w-4 h-4" />
                         View PDF
@@ -531,7 +574,7 @@ export function CatalogExplorer({
                       <a
                         href={downloadUrl}
                         download
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400 transition-colors"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 bg-[#D61F26] text-white text-xs font-bold uppercase tracking-wider hover:bg-red-700 transition-colors"
                       >
                         <FileDown className="w-4 h-4" />
                         Download
@@ -545,19 +588,19 @@ export function CatalogExplorer({
         )}
       </section>
 
-      {/* Quick Tile Inspection Modal (Mysurface Sheet + Pattern Preview) */}
+      {/* Architectural Pro Detailing Quick Spec Modal */}
       {selectedProduct && (
         <div
-          className="fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setSelectedProduct(null)}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden grid grid-cols-1 md:grid-cols-2 max-h-[90vh]"
+            className="bg-white shadow-2xl border border-neutral-300 w-full max-w-4xl overflow-hidden grid grid-cols-1 md:grid-cols-2 max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Left: Tile Swatch / Full Repeat Preview */}
-            <div className="relative bg-stone-100 flex flex-col justify-between p-4 min-h-[280px]">
-              <div className="relative flex-1 rounded-xl overflow-hidden border border-stone-200 bg-white">
+            {/* Left: Tile Swatch / 2×2 Laid Wall View */}
+            <div className="relative bg-neutral-100 flex flex-col justify-between p-4 min-h-[280px] border-b md:border-b-0 md:border-r border-neutral-200">
+              <div className="relative flex-1 overflow-hidden border border-neutral-300 bg-white">
                 {modalPreviewRepeat ? (
                   <div className="grid grid-cols-2 grid-rows-2 w-full h-full min-h-[280px]">
                     {[0, 1, 2, 3].map((k) => (
@@ -565,7 +608,7 @@ export function CatalogExplorer({
                         key={k}
                         src={selectedProduct.primaryImageUrl}
                         alt={selectedProduct.name}
-                        className="w-full h-full object-cover border border-stone-200/60"
+                        className="w-full h-full object-cover border border-neutral-200/60"
                       />
                     ))}
                   </div>
@@ -573,16 +616,22 @@ export function CatalogExplorer({
                   <TileImage
                     src={selectedProduct.primaryImageUrl}
                     alt={selectedProduct.name}
-                    showBrandLogo
-                    brandLogoSize="sm"
+                    hdWidth={1400}
+                    priority
                     className="w-full h-full object-cover min-h-[280px]"
                   />
                 )}
-                <span className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-md bg-navy-950/90 text-white text-xs font-mono">
+                <div className="absolute top-3 left-3 z-20 text-white drop-shadow">
+                  <span className="block w-2 h-2 bg-white mb-1" />
+                  <span className="text-[9px] font-bold uppercase tracking-wider block">
+                    PRO DETAILING
+                  </span>
+                </div>
+                <span className="absolute bottom-3 left-3 z-20 px-2.5 py-1 bg-[#111111]/90 text-white text-xs font-mono">
                   {selectedProduct.productCode}
                 </span>
                 {selectedProduct.isOutOfStock && (
-                  <span className="absolute top-3 right-3 z-20 px-2.5 py-1 rounded-md bg-rose-600/95 text-white text-[10px] font-bold uppercase tracking-wider shadow-xs">
+                  <span className="absolute top-3 right-3 z-20 px-2.5 py-1 bg-[#D61F26] text-white text-[10px] font-bold uppercase tracking-wider">
                     Out of Stock
                   </span>
                 )}
@@ -592,21 +641,21 @@ export function CatalogExplorer({
                 <button
                   type="button"
                   onClick={() => setModalPreviewRepeat(false)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                  className={`px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider border transition-colors ${
                     !modalPreviewRepeat
-                      ? "bg-navy-900 text-white border-navy-900"
-                      : "bg-white text-navy-900 border-stone-200"
+                      ? "bg-[#111111] text-white border-[#111111]"
+                      : "bg-white text-[#111111] border-neutral-300"
                   }`}
                 >
-                  Single Tile Swatch
+                  Single Swatch
                 </button>
                 <button
                   type="button"
                   onClick={() => setModalPreviewRepeat(true)}
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                  className={`inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider border transition-colors ${
                     modalPreviewRepeat
-                      ? "bg-navy-900 text-white border-navy-900"
-                      : "bg-white text-navy-900 border-stone-200"
+                      ? "bg-[#111111] text-white border-[#111111]"
+                      : "bg-white text-[#111111] border-neutral-300"
                   }`}
                 >
                   <Layers className="w-3.5 h-3.5" />
@@ -615,69 +664,89 @@ export function CatalogExplorer({
               </div>
             </div>
 
-            {/* Right: Tile Specifications */}
+            {/* Right: Collection 2026 Spec Sheet */}
             <div className="p-6 sm:p-7 flex flex-col justify-between overflow-y-auto">
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] font-bold uppercase tracking-widest text-gold-600">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#D61F26]">
+                        <Sparkles className="w-3 h-3" />
                         {selectedProduct.categoryName}
                       </span>
                       {selectedProduct.isOutOfStock ? (
-                        <span className="px-2 py-0.5 rounded-full bg-rose-100 border border-rose-200 text-rose-700 text-[10px] font-bold uppercase">
+                        <span className="px-2 py-0.5 bg-red-50 border border-red-200 text-[#D61F26] text-[10px] font-bold uppercase">
                           Out of Stock
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-700 text-[10px] font-bold uppercase">
+                        <span className="px-2 py-0.5 bg-neutral-100 border border-neutral-300 text-[#111111] text-[10px] font-bold uppercase">
                           In Stock
                         </span>
                       )}
                     </div>
-                    <h2 className="font-display text-3xl font-semibold text-navy-950 mt-0.5">
+                    <h2 className="font-sans text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-[#111111] mt-1">
                       {selectedProduct.name}
                     </h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => setSelectedProduct(null)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-navy-950 hover:bg-stone-100"
+                    className="p-1.5 text-neutral-400 hover:text-[#111111] hover:bg-neutral-100"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
 
-                <p className="mt-3 text-sm text-slate-600 leading-relaxed">
+                <p className="mt-3 text-sm text-neutral-600 leading-relaxed">
                   {selectedProduct.description || selectedProduct.shortDescription}
                 </p>
 
-                <dl className="mt-5 grid grid-cols-2 gap-3 text-xs border-y border-stone-100 py-4">
+                <dl className="mt-5 grid grid-cols-2 gap-3 text-xs border-y border-neutral-200 py-4">
                   <div>
-                    <dt className="text-slate-400 uppercase tracking-wider">Size</dt>
-                    <dd className="font-semibold text-navy-950 mt-0.5">{selectedProduct.dimensions}</dd>
+                    <dt className="text-neutral-400 uppercase tracking-wider text-[10px] font-bold">Sizes</dt>
+                    <dd className="font-bold text-[#111111] mt-0.5">{selectedProduct.dimensions}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-400 uppercase tracking-wider">Thickness</dt>
-                    <dd className="font-semibold text-navy-950 mt-0.5">{selectedProduct.thickness}</dd>
+                    <dt className="text-neutral-400 uppercase tracking-wider text-[10px] font-bold">Thickness</dt>
+                    <dd className="font-bold text-[#111111] mt-0.5">{selectedProduct.thickness}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-400 uppercase tracking-wider">Carton Coverage</dt>
-                    <dd className="font-semibold text-navy-950 mt-0.5">{selectedProduct.cartonCoverage}</dd>
+                    <dt className="text-neutral-400 uppercase tracking-wider text-[10px] font-bold">Carton Coverage</dt>
+                    <dd className="font-bold text-[#111111] mt-0.5">{selectedProduct.cartonCoverage}</dd>
                   </div>
                   <div>
-                    <dt className="text-slate-400 uppercase tracking-wider">Finishes</dt>
-                    <dd className="font-semibold text-navy-950 mt-0.5">
+                    <dt className="text-neutral-400 uppercase tracking-wider text-[10px] font-bold">Surface Finish</dt>
+                    <dd className="font-bold text-[#111111] mt-0.5">
                       {selectedProduct.finishes.join(", ") || "Porcelain"}
                     </dd>
                   </div>
                 </dl>
+
+                {/* Staggered Plank/Tile Pattern Strip Preview */}
+                <div className="mt-4 space-y-1">
+                  {[0, 1, 2].map((row) => (
+                    <div
+                      key={row}
+                      className={`h-4 overflow-hidden border border-neutral-200 ${
+                        row % 2 === 0 ? "mr-6" : "ml-6"
+                      }`}
+                    >
+                      <img
+                        src={selectedProduct.primaryImageUrl}
+                        alt={selectedProduct.name}
+                        className="w-full h-full object-cover"
+                        style={{ objectPosition: `${(row * 31) % 100}% 50%` }}
+                      />
+                    </div>
+                  ))}
+                </div>
 
                 {selectedProduct.applications.length > 0 && (
                   <div className="mt-4 flex flex-wrap gap-1.5">
                     {selectedProduct.applications.map((app) => (
                       <span
                         key={app}
-                        className="px-2.5 py-1 rounded-full bg-stone-100 text-navy-900 text-[11px] font-semibold"
+                        className="px-2.5 py-1 bg-neutral-100 border border-neutral-200 text-[#111111] text-[10px] font-bold uppercase tracking-wider"
                       >
                         {app}
                       </span>
@@ -690,7 +759,7 @@ export function CatalogExplorer({
                 {selectedProduct.show360View && (
                   <Link
                     href={`/products/${selectedProduct.slug}/360`}
-                    className="btn-showroom btn-showroom-360 flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-lg text-gold-400 text-xs font-bold uppercase tracking-wider"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 bg-[#D61F26] text-white text-xs font-bold uppercase tracking-wider hover:bg-red-700 transition-colors"
                   >
                     <Box className="w-4 h-4" />
                     <span>360° Room View</span>
@@ -698,7 +767,7 @@ export function CatalogExplorer({
                 )}
                 <Link
                   href={`/products/${selectedProduct.slug}`}
-                  className="btn-showroom btn-showroom-navy flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-lg bg-navy-900 text-white text-xs font-bold uppercase tracking-wider hover:bg-navy-800"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 bg-[#111111] text-white text-xs font-bold uppercase tracking-wider hover:bg-neutral-800 transition-colors"
                 >
                   <span>Full Product Page</span>
                   <ArrowRight className="w-4 h-4" />
@@ -711,18 +780,22 @@ export function CatalogExplorer({
 
       {/* PDF Dossier Preview Modal */}
       {previewPdf && (
-        <div className="fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[86vh] flex flex-col overflow-hidden">
-            <div className="px-6 py-4 bg-[#f4efe7] border-b border-stone-200 text-navy-950 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white shadow-2xl w-full max-w-5xl h-[86vh] flex flex-col overflow-hidden border border-neutral-300">
+            <div className="px-6 py-4 bg-[#0B0B0B] border-b border-neutral-800 text-white flex items-center justify-between">
               <div>
-                <p className="text-[11px] uppercase tracking-widest text-gold-400">{previewPdf.edition}</p>
-                <h3 className="font-display text-2xl font-semibold">{previewPdf.title}</h3>
+                <p className="text-[10px] uppercase tracking-[0.22em] text-[#D61F26] font-bold">
+                  {previewPdf.edition}
+                </p>
+                <h3 className="font-sans text-xl font-extrabold uppercase tracking-tight">
+                  {previewPdf.title}
+                </h3>
               </div>
               <div className="flex items-center gap-3">
                 <a
                   href={`/api/catalogs/${previewPdf.id}/download`}
                   download
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#D61F26] text-white text-xs font-bold uppercase tracking-wider hover:bg-red-700 transition-colors"
                 >
                   <FileDown className="w-4 h-4" />
                   Download PDF
@@ -730,7 +803,7 @@ export function CatalogExplorer({
                 <button
                   type="button"
                   onClick={() => setPreviewPdf(null)}
-                  className="p-1.5 rounded-lg text-stone-300 hover:text-white hover:bg-white/10"
+                  className="p-1.5 text-neutral-400 hover:text-white hover:bg-white/10"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -739,7 +812,7 @@ export function CatalogExplorer({
             <iframe
               src={`/api/catalogs/${previewPdf.id}/download`}
               title={previewPdf.title}
-              className="flex-1 w-full bg-stone-100"
+              className="flex-1 w-full bg-neutral-100"
             />
           </div>
         </div>

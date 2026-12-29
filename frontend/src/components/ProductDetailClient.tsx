@@ -3,10 +3,10 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  CheckCircle2,
   Compass,
   FileDown,
   Grid,
+  Info,
   Layers,
   Mail,
   Package,
@@ -27,6 +27,145 @@ interface ProductDetailClientProps {
   initialProduct: Product;
   categoryTileCount?: number;
   categoryTiles?: Product[];
+}
+
+function OurFeatureIcon({ id }: { id: string }) {
+  const cls = "w-9 h-9 text-[#9CA3AF] shrink-0";
+  switch (id) {
+    case "water-resistant":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.35" className={cls}>
+          <path d="M18 5 L29 29 H7 Z" strokeLinejoin="round" />
+          <path d="M18 14 C16.2 16.8 15 18.7 15 20.4 A3 3 0 0 0 21 20.4 C21 18.7 19.8 16.8 18 14 Z" />
+          <circle cx="15" cy="25" r="0.9" fill="currentColor" stroke="none" />
+          <circle cx="21" cy="25" r="0.9" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case "highly-durable":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.35" className={cls}>
+          <path d="M8 25 L17 16 L20 19 L11 28 Z" strokeLinejoin="round" />
+          <path d="M15 14 L21 8 L26 13 L20 19" strokeLinejoin="round" />
+          <path d="M22 23 L25 26 M26 20 L30 20 M24 27 L24 31" strokeLinecap="round" />
+        </svg>
+      );
+    case "easy-to-install":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.35" className={cls}>
+          <path d="M27 18 A9 9 0 1 1 24.5 11.8" strokeLinecap="round" />
+          <polyline points="26,7 26,12.5 20.5,12.5" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points="18,12 18,18.5 22.5,21" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case "scratch-resistant":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.35" className={cls}>
+          <path d="M10 27 L22 9" strokeLinecap="round" />
+          <path d="M15 28 L27 10" strokeLinecap="round" />
+          <path d="M20 28 L30 14" strokeLinecap="round" />
+        </svg>
+      );
+    case "anti-slippery":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.35" className={cls}>
+          <path d="M12 8 V20 C12 22.5 10 24.5 10 26.5 C10 28 11.5 29 14 29 H24 C25.5 29 26.5 28 26.5 26.8 C26.5 25.5 24.5 24.5 22 23.5 L18 20 V8" strokeLinecap="round" strokeLinejoin="round" />
+          <line x1="9" y1="31.5" x2="27" y2="31.5" strokeLinecap="round" />
+        </svg>
+      );
+    case "fire-resistant":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.35" className={cls}>
+          <path d="M18 7 C21 11.5 25 14.5 25 20 A7 7 0 0 1 11 20 C11 16.5 13 14 15 12 C15.2 14.5 16.5 15.5 17.5 15.5 C17.5 12.5 17.5 9.5 18 7 Z" strokeLinejoin="round" />
+          <line x1="8" y1="28" x2="28" y2="8" strokeLinecap="round" />
+        </svg>
+      );
+    case "sound-insulation":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.35" className={cls}>
+          <polygon points="10,15 15,15 21,10 21,26 15,21 10,21" strokeLinejoin="round" />
+          <path d="M24.5 14.5 C26.2 16.3 26.2 19.7 24.5 21.5" strokeLinecap="round" />
+          <path d="M27.5 12 C30.5 15.2 30.5 20.8 27.5 24" strokeLinecap="round" />
+        </svg>
+      );
+    case "stain-resistant":
+      return (
+        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.35" className={cls}>
+          <path d="M18 11 C21.5 11 24 13.5 24 17 C24 20.5 21.5 23 18 23 C14.5 23 12 20.5 12 17 C12 13.5 14.5 11 18 11 Z" />
+          <circle cx="11" cy="11" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="25" cy="11" r="1.2" fill="currentColor" stroke="none" />
+          <circle cx="26.5" cy="19" r="1" fill="currentColor" stroke="none" />
+          <circle cx="10" cy="21" r="1" fill="currentColor" stroke="none" />
+          <circle cx="18" cy="26.5" r="1.1" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.35" className={cls}>
+          <circle cx="18" cy="18" r="10" />
+          <path d="M18 11 C21 14 23 16.5 23 19.2 A5 5 0 0 1 13 19.2 C13 16.5 15 14 18 11 Z" />
+          <line x1="11" y1="25" x2="25" y2="11" strokeLinecap="round" />
+        </svg>
+      );
+  }
+}
+
+function getOurFeatures(product: Product) {
+  return [
+    {
+      id: "water-resistant",
+      line1: "WATER",
+      line2: "RESISTANT",
+      info: `100% waterproof & low-porosity surface (< 0.5% water absorption) ideal for kitchens, bathrooms, and wet spaces.`,
+    },
+    {
+      id: "highly-durable",
+      line1: "HIGHLY",
+      line2: "DURABLE",
+      info: `High-density calibrated body (${product.thickness}) built to withstand heavy residential and commercial foot traffic.`,
+    },
+    {
+      id: "easy-to-install",
+      line1: "EASY TO",
+      line2: "INSTALL",
+      info: `Precision-rectified ${product.dimensions} dimensions ensure tight, accurate joints and faster installation.`,
+    },
+    {
+      id: "scratch-resistant",
+      line1: "SCRATCH",
+      line2: "RESISTANT",
+      info: `Protective surface glaze guards against everyday micro-scratches, furniture movement, and wear.`,
+    },
+    {
+      id: "anti-slippery",
+      line1: "ANTI",
+      line2: "SLIPPERY",
+      info: `Micro-textured architectural finish delivers confident underfoot grip across dry and damp floors.`,
+    },
+    {
+      id: "fire-resistant",
+      line1: "FIRE",
+      line2: "RESISTANT",
+      info: `Non-combustible, fire-retardant construction suitable for kitchens, hearths, and commercial interiors.`,
+    },
+    {
+      id: "sound-insulation",
+      line1: "SOUND",
+      line2: "INSULATION",
+      info: `Dense core structure helps dampen ambient footstep vibration and room-to-room impact noise.`,
+    },
+    {
+      id: "stain-resistant",
+      line1: "STAIN",
+      line2: "RESISTANT",
+      info: `Non-porous sealed surface resists spills, oils, and household stains for effortless cleaning.`,
+    },
+    {
+      id: "non-volatile",
+      line1: "NON-",
+      line2: "VOLATILE",
+      info: `Zero-VOC, eco-responsible composition free from harmful off-gassing for healthier indoor air.`,
+    },
+  ];
 }
 
 export function ProductDetailClient({
@@ -52,6 +191,7 @@ export function ProductDetailClient({
   const [drawerLoading, setDrawerLoading] = useState(false);
   const [drawerError, setDrawerError] = useState<string | null>(null);
   const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [activeFeatureInfo, setActiveFeatureInfo] = useState<string | null>(null);
   const [inquiryDefaultType, setInquiryDefaultType] = useState<"Request a Sample" | "Enquire About This Tile">(
     "Enquire About This Tile"
   );
@@ -309,45 +449,87 @@ export function ProductDetailClient({
           </div>
         </div>
 
-        {/* Technical Specifications & Features */}
-        <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-stone-200 p-7 shadow-xs">
-            <div className="flex items-center gap-2.5 mb-5">
+        {/* Our Features — Plankton Floors reference layout */}
+        <section className="mt-14 bg-white rounded-2xl border border-stone-200 px-6 sm:px-10 py-10 sm:py-12 shadow-xs">
+          <div className="mb-9">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400">
+              DISCOVER THE POWER OF FEATURES
+            </p>
+            <h2 className="font-sans text-3xl sm:text-4xl font-bold text-[#1A1A1A] mt-1.5 tracking-tight">
+              Our Features
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-8 gap-y-9">
+            {getOurFeatures(product).map((feat) => {
+              const isOpen = activeFeatureInfo === feat.id;
+              return (
+                <div
+                  key={feat.id}
+                  onMouseEnter={() => setActiveFeatureInfo(feat.id)}
+                  onMouseLeave={() => setActiveFeatureInfo((prev) => (prev === feat.id ? null : prev))}
+                  className="relative group"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <OurFeatureIcon id={feat.id} />
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[#4B5563] leading-snug">
+                        {feat.line1}
+                        <br />
+                        {feat.line2}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveFeatureInfo((prev) => (prev === feat.id ? null : feat.id))
+                        }
+                        aria-label={`Info about ${feat.line1} ${feat.line2}`}
+                        aria-expanded={isOpen}
+                        className="p-0.5 text-slate-400 hover:text-navy-900 transition-colors shrink-0 self-start"
+                      >
+                        <Info className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {isOpen && (
+                    <div className="mt-2.5 p-3 rounded-lg bg-stone-50 border border-stone-200 text-[11px] text-slate-600 leading-relaxed shadow-sm animate-fade-up">
+                      {feat.info}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Material & Technical Specifications */}
+        <div className="mt-8 bg-white rounded-2xl border border-stone-200 p-7 shadow-xs">
+          <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
+            <div className="flex items-center gap-2.5">
               <SlidersHorizontal className="w-5 h-5 text-gold-600" />
               <h2 className="font-display text-2xl font-semibold text-navy-950">
                 Material &amp; Technical Specifications
               </h2>
             </div>
-            <dl className="divide-y divide-stone-100">
-              {Object.entries(product.specifications).map(([key, val]) => (
-                <div key={key} className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-sm">
-                  <dt className="font-semibold text-navy-900">{key}</dt>
-                  <dd className="text-slate-600 sm:text-right">{val}</dd>
-                </div>
-              ))}
-            </dl>
+            <Link
+              href="/services"
+              className="text-xs font-semibold text-gold-600 hover:text-navy-900 underline"
+            >
+              PACARD Architectural &amp; Trade Services →
+            </Link>
           </div>
-
-          <div className="lg:col-span-5 bg-white rounded-2xl border border-stone-200 p-7 shadow-xs">
-            <h2 className="font-display text-2xl font-semibold text-navy-950 mb-5">
-              Key Features &amp; Benefits
-            </h2>
-            <ul className="space-y-3.5">
-              {product.features.map((feat) => (
-                <li key={feat} className="flex items-start gap-3 text-sm text-slate-700 leading-relaxed">
-                  <CheckCircle2 className="w-5 h-5 text-gold-600 shrink-0 mt-0.5" />
-                  <span>{feat}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-6 p-4 rounded-xl bg-stone-50 border border-stone-200 text-xs text-slate-600">
-              Need custom mitered edges, stair grooving, or single-lot commercial reservation? Ask about our{" "}
-              <Link href="/services" className="text-navy-900 font-semibold underline hover:text-gold-600">
-                PACARD Architectural &amp; Trade Services
-              </Link>
-              .
-            </div>
-          </div>
+          <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-10 divide-y divide-stone-100">
+            {Object.entries(product.specifications).map(([key, val]) => (
+              <div
+                key={key}
+                className="py-3.5 flex items-center justify-between gap-4 text-sm"
+              >
+                <dt className="font-semibold text-navy-900">{key}</dt>
+                <dd className="text-slate-600 text-right">{val}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 

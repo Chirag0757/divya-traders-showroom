@@ -1,8 +1,22 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ImageOff } from "lucide-react";
-import { CenterTileLoader } from "./CenterTileLoader";
+
+/** Build an optimized HD WebP/AVIF URL for local or uploaded images while keeping external URLs intact. */
+export function buildHdImageUrl(rawSrc: string, width = 1200, quality = 85): string {
+  const trimmed = (rawSrc || "").trim();
+  if (!trimmed) return "";
+  if (
+    trimmed.startsWith("/images/tiles/") ||
+    trimmed.startsWith("/uploads/") ||
+    trimmed.startsWith("/images/hero-") ||
+    trimmed.startsWith("/images/surface-")
+  ) {
+    return `/api/hd-image?src=${encodeURIComponent(trimmed)}&w=${width}&q=${quality}`;
+  }
+  return trimmed;
+}
 
 export function ProductBrandBadge({
   size = "sm",
@@ -45,6 +59,8 @@ interface TileImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   wrapperClassName?: string;
   showBrandLogo?: boolean;
   brandLogoSize?: "xs" | "sm" | "md";
+  hdWidth?: number;
+  priority?: boolean;
 }
 
 export function TileImage({
@@ -54,35 +70,41 @@ export function TileImage({
   wrapperClassName = "relative w-full h-full overflow-hidden",
   showBrandLogo = false,
   brandLogoSize = "sm",
+  hdWidth = 1080,
+  priority = false,
+  loading,
   ...rest
 }: TileImageProps) {
   const imgRef = useRef<HTMLImageElement | null>(null);
   const trimmedSrc = src?.trim() || "";
+  const optimizedSrc = useMemo(
+    () => buildHdImageUrl(trimmedSrc, hdWidth, 86),
+    [trimmedSrc, hdWidth]
+  );
+
+  const [activeSrc, setActiveSrc] = useState(optimizedSrc || trimmedSrc);
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(!trimmedSrc);
 
   useEffect(() => {
-    const nextEmpty = !trimmedSrc;
-    setErrored(nextEmpty);
+    const nextUrl = optimizedSrc || trimmedSrc;
+    setActiveSrc(nextUrl);
+    setErrored(!trimmedSrc);
     setLoaded(false);
-    if (!nextEmpty && imgRef.current && imgRef.current.complete) {
+    if (trimmedSrc && imgRef.current && imgRef.current.complete) {
       if (imgRef.current.naturalWidth > 0) {
         setLoaded(true);
-      } else {
-        setErrored(true);
       }
     }
-  }, [trimmedSrc]);
+  }, [optimizedSrc, trimmedSrc]);
 
   return (
     <div className={wrapperClassName}>
       {!loaded && !errored && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 z-10 flex items-center justify-center bg-stone-100/70 pointer-events-none"
-        >
-          <CenterTileLoader compact />
-        </div>
+          className="absolute inset-0 z-10 bg-gradient-to-br from-stone-200/70 via-stone-100 to-stone-200/70 animate-pulse pointer-events-none"
+        />
       )}
 
       {errored ? (
@@ -101,15 +123,22 @@ export function TileImage({
       ) : (
         <img
           ref={imgRef}
-          src={trimmedSrc}
+          src={activeSrc}
           alt={alt}
           decoding="async"
+          loading={priority ? "eager" : loading ?? "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
           onLoad={() => setLoaded(true)}
           onError={() => {
+            // Automatic fallback from /api/hd-image to raw source URL before marking errored
+            if (activeSrc !== trimmedSrc && trimmedSrc) {
+              setActiveSrc(trimmedSrc);
+              return;
+            }
             setErrored(true);
             setLoaded(true);
           }}
-          className={`${className} transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
+          className={`${className} transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`}
           {...rest}
         />
       )}

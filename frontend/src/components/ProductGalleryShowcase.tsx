@@ -35,12 +35,15 @@ function SlideVisual({
       <TileImage
         src={slide.src}
         alt={`${productName} — ${slide.label}`}
+        hdWidth={480}
         className="w-full h-full object-cover"
       />
     ) : (
       <TileImage
         src={slide.src}
         alt={`${productName} — ${slide.label}`}
+        hdWidth={1600}
+        priority
         className="w-full h-full object-cover"
       />
     );

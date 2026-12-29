@@ -177,20 +177,20 @@ const HERO_SURFACE_TILE_FALLBACKS: Record<string, string> = {
 };
 
 function parseTileRepeat(dimensions?: string): [number, number] {
-  if (!dimensions) return [1.35, 1.35];
+  if (!dimensions) return [2.1, 2.1];
   const matches = dimensions.match(/\d+(?:\.\d+)?/g);
-  if (!matches || matches.length < 2) return [1.35, 1.35];
+  if (!matches || matches.length < 2) return [2.1, 2.1];
   const wMm = parseFloat(matches[0]);
   const hMm = parseFloat(matches[1]);
   if (!Number.isFinite(wMm) || !Number.isFinite(hMm) || wMm <= 0 || hMm <= 0) {
-    return [1.35, 1.35];
+    return [2.1, 2.1];
   }
-  const rawX = Math.min(2.4, Math.max(0.75, 1000 / wMm));
-  const rawY = Math.min(2.4, Math.max(0.75, 1000 / hMm));
-  // Keep seamless 1:1 textures from extreme stretching on plank/strip dimensions.
+  const rawX = Math.min(3.4, Math.max(1.35, 1650 / wMm));
+  const rawY = Math.min(3.4, Math.max(1.35, 1650 / hMm));
+  // Keep aspect ratio balanced so seamless textures stay sharp without extreme stretching
   const avg = (rawX + rawY) * 0.5;
-  const repX = Math.min(avg * 1.45, Math.max(avg / 1.45, rawX));
-  const repY = Math.min(avg * 1.45, Math.max(avg / 1.45, rawY));
+  const repX = Math.min(avg * 1.4, Math.max(avg / 1.4, rawX));
+  const repY = Math.min(avg * 1.4, Math.max(avg / 1.4, rawY));
   return [repX, repY];
 }
 
@@ -209,7 +209,6 @@ const VERTEX_SHADER = `
  */
 const FRAGMENT_SHADER = `
   uniform sampler2D uRoomTex;
-  uniform vec2 uRoomTexel;
   uniform sampler2D uMaskTex;
   uniform sampler2D uTileTex;
   uniform float uUseDynamicTile;
@@ -219,26 +218,22 @@ const FRAGMENT_SHADER = `
   varying vec2 vUv;
 
   vec3 sampleWithGrout(vec2 uv) {
-    // Slight negative LOD bias keeps grazing-angle floor tiles sharp without aliasing.
-    vec3 rgb = texture2D(uTileTex, uv, -0.65).rgb;
+    // Hardware-anisotropic mipmap sampling (zero negative-LOD bias so floor tiles never crack or shimmer)
+    vec3 rgb = texture2D(uTileTex, uv).rgb;
     vec2 cell = fract(uv);
     vec2 fw = fwidth(uv);
+    float maxFw = max(fw.x, fw.y);
     float edgeDist = min(min(cell.x, 1.0 - cell.x), min(cell.y, 1.0 - cell.y));
-    float aa = max(max(fw.x, fw.y) * 1.25, 0.0025);
-    float grout = smoothstep(0.007, 0.007 + aa, edgeDist);
-    return mix(rgb * 0.82, rgb, grout);
+    float aa = max(maxFw * 1.35, 0.003);
+    float grout = smoothstep(0.006, 0.006 + aa, edgeDist);
+    // Fade grout contrast smoothly in the far distance so horizon tiles stay seamless
+    float nearMask = 1.0 - smoothstep(0.025, 0.14, maxFw);
+    float groutFactor = mix(1.0, grout, nearMask);
+    return mix(rgb * 0.84, rgb, groutFactor);
   }
 
   void main() {
     vec3 roomRgb = texture2D(uRoomTex, vUv).rgb;
-    // Mild local sharpening at the panorama's native resolution.
-    vec3 neighbors = (
-      texture2D(uRoomTex, vUv + vec2(uRoomTexel.x, 0.0)).rgb +
-      texture2D(uRoomTex, vUv - vec2(uRoomTexel.x, 0.0)).rgb +
-      texture2D(uRoomTex, vUv + vec2(0.0, uRoomTexel.y)).rgb +
-      texture2D(uRoomTex, vUv - vec2(0.0, uRoomTexel.y)).rgb
-    ) * 0.25;
-    roomRgb = clamp(roomRgb + clamp(roomRgb - neighbors, -0.08, 0.08) * 0.55, 0.0, 1.0);
 
     if (uUseDynamicTile < 0.5) {
       gl_FragColor = vec4(roomRgb, 1.0);
@@ -254,18 +249,18 @@ const FRAGMENT_SHADER = `
 
     float sinLat = sin(lat);
     float cosLat = cos(lat);
-    float t = 1.55 / max(-sinLat, 0.06);
+    float t = 1.55 / max(-sinLat, 0.085);
     vec2 floorPos = vec2(cosLat * cos(lon), cosLat * sin(lon)) * t;
     vec2 floorUv = floorPos * uTileRepeat;
-    // Keep the original photograph above the horizon and around the singularity.
-    mask *= 1.0 - smoothstep(-0.035, -0.01, lat);
+    // Feather floor mask cleanly before the horizon so grazing angles remain crack-free
+    mask *= 1.0 - smoothstep(-0.055, -0.015, lat);
     vec3 tileWithGrout = sampleWithGrout(floorUv);
 
-    // Preserve subtle contact shadows and sunlight beams without washing out dark or light tiles
+    // Preserve natural contact shadows, sunlight beams, and furniture grounding
     float roomLum = dot(roomRgb, vec3(0.2126, 0.7152, 0.0722));
-    float roomShade = clamp(roomLum / max(uBaseFloorLum, 0.06), 0.68, 1.24);
-    float shade = mix(0.90, roomShade, 0.45);
-    float spec = clamp(max(0.0, roomLum - uBaseFloorLum * 1.35) * uGlossy * 0.12, 0.0, 0.06);
+    float roomShade = clamp(roomLum / max(uBaseFloorLum, 0.06), 0.65, 1.24);
+    float shade = mix(0.90, roomShade, 0.55);
+    float spec = clamp(max(0.0, roomLum - uBaseFloorLum * 1.3) * uGlossy * 0.11, 0.0, 0.06);
     vec3 litTile = clamp(tileWithGrout * shade + vec3(spec), 0.0, 1.0);
 
     vec3 finalRgb = mix(roomRgb, litTile, mask);
@@ -343,8 +338,8 @@ export function RoomVisualizer360({
   const [webglFallback, setWebglFallback] = useState(false);
   const [tileUnavailable, setTileUnavailable] = useState(false);
 
-  // Point toward u = 0.5 (center hero view of each equirectangular showroom) on load.
-  const viewRef = useRef({ lon: 180, lat: -6, fov: 75 });
+  // Point toward u = 0.5 (center hero view) with crisp architectural 60° FOV (no fisheye stretching)
+  const viewRef = useRef({ lon: 180, lat: -8, fov: 60 });
   const dragRef = useRef({
     dragging: false,
     startX: 0,
@@ -390,10 +385,13 @@ export function RoomVisualizer360({
   const studioPanoramaUrl = hasCustomUpload || STUDIO_COVERS[activeProduct.productCode] !== normalizedPrimaryImageUrl
     ? undefined
     : PRODUCT_PANORAMAS[activeProduct.productCode]?.[sceneId];
-  const studioPanoramaWebpFallback = studioPanoramaUrl ?? activeScene.fallbackPanoramaUrl;
+  // Load lightweight 4K WebP first (2-3x faster than JPG), with automatic JPG fallback
+  const activePanoramaUrl = studioPanoramaUrl ?? activeScene.fallbackPanoramaUrl;
+  const studioPanoramaJpgFallback = studioPanoramaUrl
+    ? studioPanoramaUrl.replace(/\.webp$/i, ".jpg")
+    : activeScene.fallbackJpgUrl;
   const useDynamicTile = !studioPanoramaUrl;
-  const activePanoramaUrl = studioPanoramaUrl ? studioPanoramaUrl.replace(/\.webp$/i, ".jpg") : activeScene.fallbackJpgUrl;
-  const tileImageUrl = useMemo(() => {
+  const rawTileImageUrl = useMemo(() => {
     // Prefer a flat material image from the product gallery when the cover is a room photo.
     if (/^\/images\/(hero-|surface-)/.test(normalizedPrimaryImageUrl)) {
       return (
@@ -404,6 +402,14 @@ export function RoomVisualizer360({
     }
     return normalizedPrimaryImageUrl;
   }, [normalizedPrimaryImageUrl, activeProduct.galleryImages]);
+  // Route local/uploaded HD tile textures through /api/hd-image for instant WebP delivery at crisp 1024px+
+  const tileImageUrl = useMemo(() => {
+    if (!rawTileImageUrl) return "";
+    if (rawTileImageUrl.startsWith("/images/") || rawTileImageUrl.startsWith("/uploads/")) {
+      return `/api/hd-image?src=${encodeURIComponent(rawTileImageUrl)}&w=1400&q=88`;
+    }
+    return rawTileImageUrl;
+  }, [rawTileImageUrl]);
 
   const tileRepeat = useMemo(
     () => parseTileRepeat(activeProduct.dimensions),
@@ -449,13 +455,12 @@ export function RoomVisualizer360({
       200
     );
 
-    const geometry = new THREE.SphereGeometry(50, 72, 48);
+    const geometry = new THREE.SphereGeometry(50, 96, 64);
     geometry.scale(-1, 1, 1);
 
     const material = new THREE.ShaderMaterial({
       uniforms: {
         uRoomTex: { value: null },
-        uRoomTexel: { value: new THREE.Vector2(1 / 4096, 1 / 2048) },
         uMaskTex: { value: null },
         uTileTex: { value: null },
         uUseDynamicTile: { value: 0.0 },
@@ -551,7 +556,7 @@ export function RoomVisualizer360({
       e.preventDefault();
       viewRef.current.fov = Math.max(
         35,
-        Math.min(105, viewRef.current.fov + e.deltaY * 0.04)
+        Math.min(90, viewRef.current.fov + e.deltaY * 0.04)
       );
     };
 
@@ -622,7 +627,7 @@ export function RoomVisualizer360({
       const img = await loadHtmlImage(url);
       let source: HTMLImageElement | HTMLCanvasElement = img;
 
-      // Preserve the source aspect ratio. WebGL2 supports non-power-of-two textures.
+      // Only resize if larger than GPU maxTextureSize — avoids CPU resampling lag and preserves native HD detail
       const maxSize = rendererRef.current?.capabilities.maxTextureSize ?? 4096;
       if (img.naturalWidth > maxSize || img.naturalHeight > maxSize) {
         const scale = Math.min(maxSize / img.naturalWidth, maxSize / img.naturalHeight);
@@ -652,7 +657,7 @@ export function RoomVisualizer360({
       } else {
         tex.generateMipmaps = true;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
-        tex.anisotropy = rendererRef.current?.capabilities.getMaxAnisotropy() ?? 8;
+        tex.anisotropy = Math.min(16, rendererRef.current?.capabilities.getMaxAnisotropy() ?? 8);
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = options.repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
       }
@@ -664,7 +669,7 @@ export function RoomVisualizer360({
 
     const loadPanoramaWithFallback = () =>
       loadTex(activePanoramaUrl, { srgb: true }).catch(() =>
-        loadTex(studioPanoramaWebpFallback, { srgb: true })
+        loadTex(studioPanoramaJpgFallback, { srgb: true })
       );
 
     let cancelled = false;
@@ -678,16 +683,30 @@ export function RoomVisualizer360({
       : Promise.resolve(null);
     const tilePromise =
       useDynamicTile && tileImageUrl
-        ? loadTex(tileImageUrl, { srgb: true, repeat: true }).catch(() => null)
+        ? loadTex(tileImageUrl, { srgb: true, repeat: true }).catch(() =>
+            rawTileImageUrl && rawTileImageUrl !== tileImageUrl
+              ? loadTex(rawTileImageUrl, { srgb: true, repeat: true }).catch(() => null)
+              : null
+          )
         : Promise.resolve(null);
+
+    // Show the room panorama immediately as soon as it arrives, then apply the tile floor seamlessly if still decoding
+    roomPromise
+      .then((roomTex) => {
+        if (cancelled || !sphereMatRef.current) return;
+        const m = sphereMatRef.current;
+        m.uniforms.uRoomTex.value = roomTex;
+        m.uniforms.uUseDynamicTile.value = 0.0;
+        m.needsUpdate = true;
+        setIsLoading(false);
+      })
+      .catch(() => {});
 
     Promise.all([roomPromise, maskPromise, tilePromise])
       .then(([roomTex, maskTex, tileTex]) => {
         if (cancelled || !sphereMatRef.current) return;
         const m = sphereMatRef.current;
         m.uniforms.uRoomTex.value = roomTex;
-        const roomImage = roomTex.image as HTMLImageElement | HTMLCanvasElement;
-        m.uniforms.uRoomTexel.value.set(1 / roomImage.width, 1 / roomImage.height);
         m.uniforms.uMaskTex.value = maskTex;
         m.uniforms.uTileTex.value = tileTex;
         m.uniforms.uUseDynamicTile.value = useDynamicTile && maskTex && tileTex ? 1.0 : 0.0;
@@ -710,21 +729,35 @@ export function RoomVisualizer360({
     };
   }, [
     activePanoramaUrl,
-    studioPanoramaWebpFallback,
+    studioPanoramaJpgFallback,
     activeScene.maskUrl,
     activeScene.baseFloorLum,
     tileImageUrl,
+    rawTileImageUrl,
     useDynamicTile,
     tileRepeat,
     isGlossyFinish,
   ]);
 
+  // Quietly warm browser cache for sibling room WebP panoramas so switching rooms is instant
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      SCENES.forEach((s) => {
+        if (s.id === sceneId) return;
+        const img = new Image();
+        img.decoding = "async";
+        img.src = s.fallbackPanoramaUrl;
+      });
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [sceneId]);
+
   const adjustZoom = (deltaFov: number) => {
-    viewRef.current.fov = Math.max(35, Math.min(105, viewRef.current.fov + deltaFov));
+    viewRef.current.fov = Math.max(35, Math.min(90, viewRef.current.fov + deltaFov));
   };
 
   const resetCamera = () => {
-    viewRef.current = { lon: 180, lat: -6, fov: 75 };
+    viewRef.current = { lon: 180, lat: -8, fov: 60 };
   };
 
   const toggleFullscreen = async () => {
@@ -854,7 +887,7 @@ export function RoomVisualizer360({
       {/* 360° Panorama Viewport */}
       <div
         className={`relative w-full select-none bg-stone-100 ${
-          isFullscreen ? "flex-1 h-full w-full min-h-0" : "h-[380px] sm:h-[490px] lg:h-[580px]"
+          isFullscreen ? "flex-1 h-full w-full min-h-0" : "h-[64vh] min-h-[460px] max-h-[760px]"
         }`}
       >
         {webglFallback ? (
@@ -863,8 +896,8 @@ export function RoomVisualizer360({
               src={activePanoramaUrl}
               alt={`${activeProduct.name} in ${activeScene.label}`}
               onError={(e) => {
-                if (e.currentTarget.getAttribute("src") !== studioPanoramaWebpFallback) {
-                  e.currentTarget.src = studioPanoramaWebpFallback;
+                if (e.currentTarget.getAttribute("src") !== studioPanoramaJpgFallback) {
+                  e.currentTarget.src = studioPanoramaJpgFallback;
                 }
               }}
               className="w-full max-w-2xl h-56 sm:h-64 rounded-xl object-cover border border-stone-200 shadow-md mb-4"
