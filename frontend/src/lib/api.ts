@@ -31,7 +31,7 @@ export class ApiError extends Error {
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const url = `${getBaseUrl()}${path}`;
-  const timeoutMs = typeof window === "undefined" ? 4000 : 12000;
+  const timeoutMs = typeof window === "undefined" ? 12000 : 15000;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 

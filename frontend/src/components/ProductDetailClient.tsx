@@ -50,6 +50,7 @@ export function ProductDetailClient({
       : null
   );
   const [drawerLoading, setDrawerLoading] = useState(false);
+  const [drawerError, setDrawerError] = useState<string | null>(null);
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [inquiryDefaultType, setInquiryDefaultType] = useState<"Request a Sample" | "Enquire About This Tile">(
     "Enquire About This Tile"
@@ -61,7 +62,9 @@ export function ProductDetailClient({
   }, [initialProduct]);
 
   const loadDrawerTiles = async (targetPage = 1) => {
+    if (drawerLoading) return;
     setDrawerLoading(true);
+    setDrawerError(null);
     try {
       const res = await fetchProductsPage({
         categorySlug: product.categorySlug,
@@ -71,6 +74,10 @@ export function ProductDetailClient({
         sortDirection: "ASC",
       });
       setDrawerPaged(res);
+    } catch (err) {
+      setDrawerError(
+        err instanceof Error ? err.message : "Unable to load collection tiles. Please retry."
+      );
     } finally {
       setDrawerLoading(false);
     }
@@ -78,7 +85,7 @@ export function ProductDetailClient({
 
   const openChangeTileDrawer = () => {
     setChangeTileDrawerOpen(true);
-    if (!drawerPaged) {
+    if (!drawerPaged && !drawerLoading) {
       void loadDrawerTiles(1);
     }
   };
@@ -371,6 +378,17 @@ export function ProductDetailClient({
               {drawerLoading && !drawerPaged ? (
                 <div className="py-16 flex justify-center">
                   <CenterTileLoader compact label="Loading Collection..." />
+                </div>
+              ) : drawerError && !drawerPaged ? (
+                <div className="py-12 px-4 text-center space-y-3">
+                  <p className="text-xs text-rose-700">{drawerError}</p>
+                  <button
+                    type="button"
+                    onClick={() => void loadDrawerTiles(1)}
+                    className="px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-navy-800 transition-colors"
+                  >
+                    Retry
+                  </button>
                 </div>
               ) : (
                 <>

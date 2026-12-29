@@ -29,7 +29,12 @@ public static class DependencyInjection
             }
             else
             {
-                options.UseSqlServer(connectionString, sql => sql.MigrationsAssembly("DivyaTraders.Api"));
+                options.UseSqlServer(connectionString, sql =>
+                {
+                    sql.MigrationsAssembly("DivyaTraders.Api");
+                    sql.CommandTimeout(30);
+                    sql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorNumbersToAdd: null);
+                });
             }
         });
 

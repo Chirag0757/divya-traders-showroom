@@ -226,6 +226,17 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
               Catalog
             </Link>
 
+            <Link
+              href="/our-service"
+              className={`px-3 py-2 rounded-md transition-colors ${
+                pathname === "/our-service"
+                  ? "text-gold-600 font-semibold"
+                  : "hover:text-navy-700 hover:bg-stone-100/70"
+              }`}
+            >
+              Our Service
+            </Link>
+
             {/* Resources Dropdown */}
             <div
               className="relative"
@@ -445,6 +456,9 @@ export function Navbar({ initialCategories = [] }: NavbarProps) {
 
           <Link href="/catalog" className="block px-3 py-2.5 rounded-lg font-medium text-navy-900 hover:bg-stone-50">
             Catalog
+          </Link>
+          <Link href="/our-service" className="block px-3 py-2.5 rounded-lg font-medium text-navy-900 hover:bg-stone-50">
+            Our Service
           </Link>
           <Link href="/about" className="block px-3 py-2.5 rounded-lg font-medium text-navy-900 hover:bg-stone-50">
             About Us

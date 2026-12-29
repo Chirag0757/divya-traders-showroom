@@ -77,6 +77,7 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
               <li><Link href="/features" className="hover:text-navy-950 transition-colors">Tile Features</Link></li>
               <li><Link href="/surfaces" className="hover:text-navy-950 transition-colors">Surface Applications</Link></li>
               <li><Link href="/collections" className="hover:text-navy-950 transition-colors">All Collections</Link></li>
+              <li><Link href="/our-service" className="hover:text-navy-950 transition-colors">Our Service</Link></li>
               <li><Link href="/services" className="hover:text-navy-950 transition-colors">PACARD Services</Link></li>
               <li><Link href="/about" className="hover:text-navy-950 transition-colors">About Us</Link></li>
               <li><Link href="/contact" className="hover:text-navy-950 transition-colors">Contact Us</Link></li>

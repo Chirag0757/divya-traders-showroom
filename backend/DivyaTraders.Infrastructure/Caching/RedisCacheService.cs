@@ -28,6 +28,10 @@ public class RedisCacheService : ICacheService
             if (string.IsNullOrEmpty(cached)) return default;
             return JsonSerializer.Deserialize<T>(cached, JsonOptions);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Cache read failed for key {CacheKey}. Falling back to database.", key);
@@ -52,6 +56,10 @@ public class RedisCacheService : ICacheService
             var payload = JsonSerializer.Serialize(value, JsonOptions);
             await _cache.SetStringAsync(key, payload, options, ct);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Cache write failed for key {CacheKey}. Continuing without cache.", key);
@@ -63,6 +71,10 @@ public class RedisCacheService : ICacheService
         try
         {
             await _cache.RemoveAsync(key, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -77,12 +89,14 @@ public class RedisCacheService : ICacheService
         TimeSpan? slidingExpiration = null,
         CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         var cached = await GetAsync<T>(key, ct);
         if (cached is not null)
         {
             return cached;
         }
 
+        ct.ThrowIfCancellationRequested();
         var value = await factory();
         if (value is not null)
         {

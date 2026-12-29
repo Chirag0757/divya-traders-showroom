@@ -19,16 +19,16 @@ public sealed record OptimizedImageResult(
 /// <summary>
 /// Compresses and normalizes uploaded raster images using SkiaSharp:
 /// - Applies EXIF orientation (fixes sideways phone photos)
-/// - Caps oversized dimensions without upscaling
-/// - Targets ~520 KB max while preserving sharp visual quality
+/// - Caps dimensions at 4K without upscaling
+/// - Uses high-quality encoding while keeping uploads reasonably sized
 /// - Preserves transparency via WebP; encodes opaque images as optimized JPEG
 /// </summary>
 public static class ImageOptimizationHelper
 {
-    private const int TargetMaxBytes = 520 * 1024;
-    private static readonly int[] QualitySteps = [82, 76, 70, 64, 58, 52];
+    private const int TargetMaxBytes = 4 * 1024 * 1024;
+    private static readonly int[] QualitySteps = [92, 88, 84, 80];
 
-    public static OptimizedImageResult? Optimize(byte[] rawBytes, string originalExt, int maxDimension = 1600)
+    public static OptimizedImageResult? Optimize(byte[] rawBytes, string originalExt, int maxDimension = 3840)
     {
         using var data = SKData.CreateCopy(rawBytes);
         using var codec = SKCodec.Create(data);
@@ -75,28 +75,6 @@ public static class ImageOptimizationHelper
                     bestBytes = encoded.ToArray();
                     if (bestBytes.Length <= TargetMaxBytes)
                         break;
-                }
-
-                // If an unusually huge/busy photo still exceeds target size after quality step-down,
-                // resize one step tighter (max 1200px) so uploads consistently land near ~0.5 MB.
-                if (bestBytes.Length > TargetMaxBytes && (finalBitmap.Width > 1200 || finalBitmap.Height > 1200))
-                {
-                    var tightScale = Math.Min(1200.0 / finalBitmap.Width, 1200.0 / finalBitmap.Height);
-                    var tw = Math.Max(1, (int)Math.Round(finalBitmap.Width * tightScale));
-                    var th = Math.Max(1, (int)Math.Round(finalBitmap.Height * tightScale));
-                    using var tighter = finalBitmap.Resize(
-                        new SKImageInfo(tw, th, SKColorType.Rgba8888, SKAlphaType.Unpremul),
-                        new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
-                    if (tighter != null)
-                    {
-                        using var tightImage = SKImage.FromBitmap(tighter);
-                        using var encoded = tightImage.Encode(format, 72);
-                        if (encoded != null && encoded.Size < bestBytes.Length)
-                        {
-                            bestBytes = encoded.ToArray();
-                            return new OptimizedImageResult(bestBytes, outExt, tw, th, rawBytes.Length, bestBytes.Length);
-                        }
-                    }
                 }
             }
 

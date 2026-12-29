@@ -35,6 +35,7 @@ export function Product360PageClient({
   const [switcherTiles, setSwitcherTiles] = useState<Product[]>(initialVisualizerTiles);
   const [switcherPage, setSwitcherPage] = useState<PagedResponse<Product> | null>(null);
   const [switcherLoading, setSwitcherLoading] = useState(false);
+  const [switcherError, setSwitcherError] = useState<string | null>(null);
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [inquiryType, setInquiryType] = useState<"Request a Sample" | "Enquire About This Tile">(
     "Request a Sample"
@@ -42,6 +43,7 @@ export function Product360PageClient({
 
   const loadSwitcherPage = useCallback(async (pageNumber = 1) => {
     setSwitcherLoading(true);
+    setSwitcherError(null);
     try {
       const res = await fetchProductsPage({
         show360View: true,
@@ -52,6 +54,10 @@ export function Product360PageClient({
       });
       setSwitcherPage(res);
       setSwitcherTiles(res.items);
+    } catch (err) {
+      setSwitcherError(
+        err instanceof Error ? err.message : "Unable to load tiles right now. Please retry."
+      );
     } finally {
       setSwitcherLoading(false);
     }
@@ -141,11 +147,15 @@ export function Product360PageClient({
           availableProducts={switcherTiles}
           onSelectProduct={handleSelectTile}
           onRequestTiles={() => {
-            if (!switcherPage) void loadSwitcherPage(1);
+            if (!switcherPage && !switcherLoading) void loadSwitcherPage(1);
           }}
           tilesLoading={switcherLoading}
+          tilesError={switcherError}
+          onRetryTiles={() => void loadSwitcherPage(switcherPage?.pageNumber ?? 1)}
           tilesPage={switcherPage ?? undefined}
-          onChangeTilesPage={(p) => void loadSwitcherPage(p)}
+          onChangeTilesPage={(p) => {
+            if (!switcherLoading) void loadSwitcherPage(p);
+          }}
         />
 
         <div className="bg-white rounded-2xl border border-stone-200 p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">

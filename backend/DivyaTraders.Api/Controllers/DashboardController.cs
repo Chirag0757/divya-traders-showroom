@@ -83,8 +83,7 @@ public class DashboardController : ControllerBase
             rawBytes = ms.ToArray();
         }
 
-        var maxDimension = safeFolder.Equals("banners", StringComparison.OrdinalIgnoreCase) ? 1920 : 1600;
-        var optimized = ImageOptimizationHelper.Optimize(rawBytes, ext, maxDimension);
+        var optimized = ImageOptimizationHelper.Optimize(rawBytes, ext);
         if (optimized == null)
             return BadRequest(ApiResponse<object>.Fail("The uploaded file is not a valid JPG, PNG, or WEBP image."));
 
