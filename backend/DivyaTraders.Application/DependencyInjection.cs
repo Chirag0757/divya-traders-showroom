@@ -14,6 +14,7 @@ public static class DependencyInjection
         services.AddAutoMapper(cfg => cfg.AddMaps(typeof(ProductMappingProfile).Assembly));
         services.AddValidatorsFromAssemblyContaining<CreateProductRequestValidator>();
 
+        services.AddScoped<IBusinessDivisionService, BusinessDivisionService>();
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ICatalogService, CatalogService>();

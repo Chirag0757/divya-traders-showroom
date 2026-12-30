@@ -191,6 +191,7 @@ function SlideVisual({
 }
 
 export function ProductGalleryShowcase({ product }: ProductGalleryShowcaseProps) {
+  const isTile = !product.productTemplateType || product.productTemplateType === "tile";
   const isWood = product.categorySlug === "wood-look-tiles";
 
   const slides = useMemo<GallerySlide[]>(() => {
@@ -204,7 +205,7 @@ export function ProductGalleryShowcase({ product }: ProductGalleryShowcaseProps)
         id: "swatch",
         kind: "image",
         src: primarySrc,
-        label: "Tile Swatch",
+        label: isTile ? "Tile Swatch" : "Main Photo",
       });
     }
 
@@ -223,8 +224,8 @@ export function ProductGalleryShowcase({ product }: ProductGalleryShowcaseProps)
       });
     });
 
-    // Ensure every product has product-specific architectural & laid views derived from its own tile image
-    if (primarySrc) {
+    // Only derive floor/laid/macro views for actual tile products — never for equipment/non-tiles!
+    if (isTile && primarySrc) {
       const derivedSlides: GallerySlide[] = [
         {
           id: "room-floor",
@@ -253,7 +254,7 @@ export function ProductGalleryShowcase({ product }: ProductGalleryShowcaseProps)
     }
 
     return result;
-  }, [product, isWood]);
+  }, [product, isTile, isWood]);
 
   const [activeSlideId, setActiveSlideId] = useState<string>(slides[0]?.id ?? "swatch");
 
@@ -296,8 +297,8 @@ export function ProductGalleryShowcase({ product }: ProductGalleryShowcaseProps)
           </span>
         )}
 
-        {/* Common Divya Traders logo embedded in every product image frame */}
-        <ProductBrandBadge size="md" />
+        {/* Common Divya Traders logo embedded only on tile product frames */}
+        {isTile && <ProductBrandBadge size="md" />}
 
         {activeSlide && (
           <span className="absolute bottom-3 right-3 sm:bottom-3.5 sm:right-3.5 z-20 px-3 py-1 rounded-full bg-navy-950/80 text-white text-[11px] font-semibold tracking-wide backdrop-blur-sm">

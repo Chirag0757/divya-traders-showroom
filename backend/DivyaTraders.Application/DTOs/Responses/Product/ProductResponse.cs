@@ -4,11 +4,21 @@ public class ProductResponse
 {
     public int Id { get; set; }
     public int CategoryId { get; set; }
+    public int? BusinessDivisionId { get; set; }
+    public string BusinessDivisionName { get; set; } = string.Empty;
+    public string BusinessDivisionSlug { get; set; } = string.Empty;
+    public string ProductTemplateType { get; set; } = "tile";
+    public string PrimarySpecLabel { get; set; } = "Dimensions";
+    public string SecondarySpecLabel { get; set; } = "Thickness";
+    public string TertiarySpecLabel { get; set; } = "Carton Coverage";
     public string CategoryName { get; set; } = string.Empty;
     public string CategorySlug { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
     public string ProductCode { get; set; } = string.Empty;
+    public string Brand { get; set; } = string.Empty;
+    public string BrochurePdfUrl { get; set; } = string.Empty;
+    public string ExternalUrl { get; set; } = string.Empty;
     public string ShortDescription { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string PrimaryImageUrl { get; set; } = string.Empty;

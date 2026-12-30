@@ -25,7 +25,7 @@ public interface IAuthService
 
 public interface IEmailQueueService
 {
-    Task EnqueueAsync(string recipientEmail, string subject, string bodyText, string jobType, CancellationToken ct = default);
+    Task EnqueueAsync(string recipientEmail, string subject, string bodyText, string jobType, CancellationToken ct = default, bool isHtml = false);
 }
 
 public interface IDashboardService

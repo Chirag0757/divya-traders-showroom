@@ -59,7 +59,7 @@ public class AuthController : ControllerBase
     [HttpGet("recovery-mode")]
     public IActionResult GetRecoveryMode()
     {
-        var smtpConfigured = !string.IsNullOrWhiteSpace(_config["Smtp:Host"]);
+        var smtpConfigured = IsSmtpConfigured();
         var mode = IsDirectLocalResetAllowed() ? "direct-local" : "otp";
         return Ok(new { mode, smtpConfigured });
     }
@@ -142,12 +142,27 @@ public class AuthController : ControllerBase
         return int.TryParse(sub, out adminId);
     }
 
+    private bool IsSmtpConfigured()
+    {
+        var smtpHost = _config["Smtp:Host"];
+        if (string.IsNullOrWhiteSpace(smtpHost))
+            return false;
+
+        if (smtpHost.Contains("gmail.com", StringComparison.OrdinalIgnoreCase))
+        {
+            return !string.IsNullOrWhiteSpace(_config["Smtp:Username"]) &&
+                   !string.IsNullOrWhiteSpace(_config["Smtp:Password"]);
+        }
+
+        return true;
+    }
+
     private bool IsDirectLocalResetAllowed()
     {
         if (!_env.IsDevelopment())
             return false;
 
-        if (!string.IsNullOrWhiteSpace(_config["Smtp:Host"]))
+        if (IsSmtpConfigured())
             return false;
 
         var host = Request.Host.Host;

@@ -13,6 +13,8 @@ import {
   fetchCategoriesPage as rawFetchCategoriesPage,
   fetchCategoryDetail as rawFetchCategoryDetail,
   fetchContentBlock as rawFetchContentBlock,
+  fetchDivisionBySlug as rawFetchDivisionBySlug,
+  fetchDivisionsTree as rawFetchDivisionsTree,
   fetchFeatures as rawFetchFeatures,
   fetchFeaturesPage as rawFetchFeaturesPage,
   fetchHomeShowroom as rawFetchHomeShowroom,
@@ -105,9 +107,17 @@ export const fetchHomeShowroom = cache(() =>
   cachedFetch("showroom:home", rawFetchHomeShowroom)
 );
 
-export const fetchCategoriesPage = cache((pageNumber = 1, pageSize = 15) =>
-  cachedFetch(`categories:p${pageNumber}:s${pageSize}`, () =>
-    rawFetchCategoriesPage(pageNumber, pageSize)
+export const fetchDivisionsTree = cache(() =>
+  cachedFetch("divisions:tree", rawFetchDivisionsTree)
+);
+
+export const fetchDivisionBySlug = cache((slug: string) =>
+  cachedFetch(`division:${slug.toLowerCase()}`, () => rawFetchDivisionBySlug(slug))
+);
+
+export const fetchCategoriesPage = cache((pageNumber = 1, pageSize = 15, divisionSlug?: string) =>
+  cachedFetch(`categories:p${pageNumber}:s${pageSize}:d${divisionSlug ?? ""}`, () =>
+    rawFetchCategoriesPage(pageNumber, pageSize, divisionSlug)
   )
 );
 
@@ -128,7 +138,9 @@ export const fetchProductDetail = cache((slug: string) =>
 export const fetchProductsPage = cache((params?: {
   pageNumber?: number;
   pageSize?: number;
+  divisionSlug?: string;
   categorySlug?: string;
+  brand?: string;
   surface?: string;
   finish?: string;
   show360View?: boolean;
@@ -137,7 +149,7 @@ export const fetchProductsPage = cache((params?: {
   sortBy?: string;
   sortDirection?: "ASC" | "DESC";
 }) => {
-  const key = `products-page:${params?.pageNumber ?? 1}|${params?.pageSize ?? 15}|${params?.categorySlug ?? ""}|${params?.surface ?? ""}|${params?.finish ?? ""}|${params?.show360View ?? ""}|${params?.featured ?? ""}|${params?.q ?? ""}`;
+  const key = `products-page:${params?.pageNumber ?? 1}|${params?.pageSize ?? 15}|${params?.divisionSlug ?? ""}|${params?.categorySlug ?? ""}|${params?.brand ?? ""}|${params?.surface ?? ""}|${params?.finish ?? ""}|${params?.show360View ?? ""}|${params?.featured ?? ""}|${params?.q ?? ""}`;
   return cachedFetch(key, () => rawFetchProductsPage(params));
 });
 

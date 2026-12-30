@@ -1,10 +1,13 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Box, Compass, Eye } from "lucide-react";
+import { ArrowRight, Box, Compass, Eye, FileDown } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { TileImage } from "./TileImage";
 
 export function ProductCard({ product }: { product: Product }) {
+  const isTile = !product.productTemplateType || product.productTemplateType === "tile";
+  const show360 = Boolean(product.show360View);
+
   return (
     <div className="group bg-white rounded-xl sm:rounded-2xl border border-stone-200 overflow-hidden shadow-xs hover:shadow-xl hover:border-gold-400/70 transition-all duration-300 flex flex-col">
       <Link
@@ -15,15 +18,20 @@ export function ProductCard({ product }: { product: Product }) {
           src={product.primaryImageUrl}
           alt={product.name}
           loading="lazy"
-          showBrandLogo
+          showBrandLogo={isTile}
           brandLogoSize="xs"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
         />
         <div className="absolute top-2 left-2 sm:top-3 sm:left-3 z-20 flex flex-wrap items-center gap-1 sm:gap-1.5 max-w-[78%]">
-          <span className="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded sm:rounded-md bg-navy-950/88 text-white text-[9px] sm:text-[11px] font-mono tracking-wider backdrop-blur-xs leading-tight">
+          <span className="px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded sm:rounded-md bg-navy-950/90 text-white text-[9px] sm:text-[11px] font-mono tracking-wider backdrop-blur-xs leading-tight shadow-xs">
             {product.productCode}
           </span>
-          {product.show360View && (
+          {!isTile && product.brand && (
+            <span className="inline-flex items-center px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded sm:rounded-md bg-gold-500 text-navy-950 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider shadow-xs leading-tight">
+              {product.brand}
+            </span>
+          )}
+          {show360 && (
             <span className="inline-flex items-center gap-0.5 sm:gap-1 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded sm:rounded-md bg-gold-500 text-navy-950 text-[9px] sm:text-[11px] font-bold uppercase tracking-wider shadow-xs leading-tight">
               <Box className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
               360°
@@ -43,7 +51,7 @@ export function ProductCard({ product }: { product: Product }) {
           {product.categoryName}
         </div>
         <Link href={`/products/${product.slug}`}>
-          <h3 className="font-display text-[14px] sm:text-xl font-semibold text-navy-950 group-hover:text-gold-600 transition-colors line-clamp-1 sm:line-clamp-none leading-snug">
+          <h3 className="font-display text-[14px] sm:text-xl font-semibold text-navy-950 group-hover:text-gold-600 transition-colors line-clamp-1 sm:line-clamp-2 leading-snug">
             {product.name}
           </h3>
         </Link>
@@ -51,9 +59,15 @@ export function ProductCard({ product }: { product: Product }) {
           {product.shortDescription}
         </p>
 
-        <div className="mt-2 sm:mt-4 pt-2 sm:pt-3.5 border-t border-stone-100 flex items-center justify-between gap-1 text-[10px] sm:text-xs text-slate-500">
-          <span className="truncate">{product.dimensions.split("/")[0].trim()}</span>
-          <span className="truncate hidden sm:inline">{product.finishes[0] || "Porcelain"}</span>
+        <div className="mt-2 sm:mt-4 pt-2 sm:pt-3.5 border-t border-stone-100 flex items-center justify-between gap-2 text-[10px] sm:text-xs text-slate-500">
+          <span className="truncate font-medium text-navy-900">
+            {product.dimensions ? product.dimensions.split("/")[0].trim() : product.categoryName}
+          </span>
+          <span className="truncate hidden sm:inline">
+            {isTile
+              ? product.finishes[0] || "Porcelain"
+              : product.thickness || product.finishes[0] || ""}
+          </span>
         </div>
 
         <div className="mt-2.5 sm:mt-4 flex items-center gap-1.5 sm:gap-2">
@@ -66,7 +80,7 @@ export function ProductCard({ product }: { product: Product }) {
             <span className="whitespace-nowrap hidden sm:inline">Product Details</span>
             <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
           </Link>
-          {product.show360View && (
+          {show360 ? (
             <Link
               href={`/products/${product.slug}/360`}
               title="Open 360° Room View"
@@ -74,7 +88,17 @@ export function ProductCard({ product }: { product: Product }) {
             >
               <Compass className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-500 group-hover/360:rotate-180" />
             </Link>
-          )}
+          ) : product.brochurePdfUrl ? (
+            <a
+              href={product.brochurePdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Download Datasheet PDF"
+              className="btn-showroom btn-showroom-outline inline-flex items-center justify-center px-2 sm:px-3 py-2 sm:py-2.5 rounded-lg border border-stone-300 bg-white text-navy-900 text-xs font-bold shadow-2xs shrink-0"
+            >
+              <FileDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gold-600" />
+            </a>
+          ) : null}
         </div>
       </div>
     </div>

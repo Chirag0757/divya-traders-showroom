@@ -211,6 +211,90 @@ namespace DivyaTraders.Api.Migrations
                     b.ToTable("AdminUsers");
                 });
 
+            modelBuilder.Entity("DivyaTraders.Domain.Entities.BusinessDivision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1500)
+                        .HasColumnType("nvarchar(1500)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IconName")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsFeatured")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("PrimarySpecLabel")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("ProductTemplateType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("SecondarySpecLabel")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<bool>("Show360ByDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(140)
+                        .HasColumnType("nvarchar(140)");
+
+                    b.Property<string>("Tagline")
+                        .IsRequired()
+                        .HasMaxLength(240)
+                        .HasColumnType("nvarchar(240)");
+
+                    b.Property<string>("TertiarySpecLabel")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("BusinessDivisions");
+                });
+
             modelBuilder.Entity("DivyaTraders.Domain.Entities.CatalogDocument", b =>
                 {
                     b.Property<int>("Id")
@@ -279,6 +363,9 @@ namespace DivyaTraders.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("BusinessDivisionId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -315,6 +402,8 @@ namespace DivyaTraders.Api.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BusinessDivisionId");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -574,6 +663,16 @@ namespace DivyaTraders.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Brand")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("BrochurePdfUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("CartonCoverage")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -606,6 +705,11 @@ namespace DivyaTraders.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("ExternalUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("FeaturesJson")
                         .IsRequired()
@@ -915,6 +1019,16 @@ namespace DivyaTraders.Api.Migrations
                     b.Navigation("AdminUser");
                 });
 
+            modelBuilder.Entity("DivyaTraders.Domain.Entities.Category", b =>
+                {
+                    b.HasOne("DivyaTraders.Domain.Entities.BusinessDivision", "BusinessDivision")
+                        .WithMany("Categories")
+                        .HasForeignKey("BusinessDivisionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("BusinessDivision");
+                });
+
             modelBuilder.Entity("DivyaTraders.Domain.Entities.Product", b =>
                 {
                     b.HasOne("DivyaTraders.Domain.Entities.Category", "Category")
@@ -924,6 +1038,11 @@ namespace DivyaTraders.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("DivyaTraders.Domain.Entities.BusinessDivision", b =>
+                {
+                    b.Navigation("Categories");
                 });
 
             modelBuilder.Entity("DivyaTraders.Domain.Entities.Category", b =>

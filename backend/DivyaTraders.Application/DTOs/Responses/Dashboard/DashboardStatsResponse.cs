@@ -5,6 +5,8 @@ public record DashboardStatsResponse(
     int ActiveProducts,
     int TotalCategories,
     int ActiveCategories,
+    int TotalDivisions,
+    int ActiveDivisions,
     int TotalProductInquiries,
     int NewProductInquiries,
     int TotalContactRequests,

@@ -6,6 +6,9 @@ namespace DivyaTraders.Domain.Entities;
 public class Category : IAuditableEntity
 {
     public int Id { get; set; }
+    public int? BusinessDivisionId { get; set; }
+    public BusinessDivision? BusinessDivision { get; set; }
+
     [Required, MaxLength(120)]
     public string Name { get; set; } = string.Empty;
     [Required, MaxLength(140)]

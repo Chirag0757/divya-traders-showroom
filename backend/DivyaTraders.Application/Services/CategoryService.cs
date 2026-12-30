@@ -38,7 +38,8 @@ public class CategoryService : ICategoryService
     public async Task<PagedResponse<CategoryResponse>> GetPagedAsync(GetCategoriesRequest request, CancellationToken ct = default)
     {
         var version = await _cache.GetVersionAsync(CacheKeys.CategoriesListVersion, ct);
-        var cacheKey = $"divyatraders:categories:v{version}:p{request.PageNumber}:s{request.PageSize}:n{request.CategoryName}:a{request.IsActive}:f{request.IsFeatured}:q{request.Search}:sb{request.SortBy}:sd{request.SortDirection}";
+        var divVersion = await _cache.GetVersionAsync(CacheKeys.DivisionsListVersion, ct);
+        var cacheKey = $"divyatraders:categories:v{version}:dv{divVersion}:p{request.PageNumber}:s{request.PageSize}:d{request.BusinessDivisionId}:ds{request.DivisionSlug}:n{request.CategoryName}:a{request.IsActive}:f{request.IsFeatured}:q{request.Search}:sb{request.SortBy}:sd{request.SortDirection}";
 
         return await _cache.GetOrSetAsync(cacheKey, async () =>
         {
@@ -90,7 +91,7 @@ public class CategoryService : ICategoryService
         };
 
         var (pageItems, totalCount) = await _productRepository.GetPagedAsync(pagedReq, ct);
-        var (finishes, applications) = await _productRepository.GetFilterMetadataByCategoryAsync(category.Slug, ct);
+        var (finishes, applications, brands) = await _productRepository.GetFilterMetadataByCategoryAsync(category.Slug, ct);
 
         var catDto = _mapper.Map<CategoryResponse>(category);
         catDto.ProductCount = totalCount;
@@ -100,7 +101,8 @@ public class CategoryService : ICategoryService
             Category = catDto,
             Products = PagedResponse<ProductResponse>.Create(_mapper.Map<List<ProductResponse>>(pageItems), totalCount, safePage, safeSize),
             AvailableFinishes = finishes,
-            AvailableApplications = applications
+            AvailableApplications = applications,
+            AvailableBrands = brands
         };
 
         await _cache.SetAsync(cacheKey, detail, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(3), ct);
@@ -178,6 +180,7 @@ public class CategoryService : ICategoryService
         await _cache.RemoveAsync(CacheKeys.HomeShowroom, ct);
         await _cache.RemoveAsync(CacheKeys.DashboardStats, ct);
         await _cache.IncrementVersionAsync(CacheKeys.CategoriesListVersion, ct);
+        await _cache.IncrementVersionAsync(CacheKeys.DivisionsListVersion, ct);
         await _cache.IncrementVersionAsync(CacheKeys.ProductsListVersion, ct);
         await _cache.IncrementVersionAsync(CacheKeys.SurfacesListVersion, ct);
     }

@@ -37,7 +37,8 @@ public class ProductService : IProductService
     public async Task<PagedResponse<ProductResponse>> GetPagedAsync(GetProductsRequest request, CancellationToken ct = default)
     {
         var version = await _cache.GetVersionAsync(CacheKeys.ProductsListVersion, ct);
-        var cacheKey = $"{CacheKeys.ProductsPrefix}:v{version}:p{request.PageNumber}:s{request.PageSize}:c{request.CategoryId}:cs{request.CategorySlug}:sf{request.Surface}:fn{request.Finish}:v360{request.Show360View}:a{request.IsActive}:f{request.IsFeatured}:oos{request.IsOutOfStock}:q{request.Search}:sb{request.SortBy}:sd{request.SortDirection}";
+        var divVersion = await _cache.GetVersionAsync(CacheKeys.DivisionsListVersion, ct);
+        var cacheKey = $"{CacheKeys.ProductsPrefix}:v{version}:dv{divVersion}:p{request.PageNumber}:s{request.PageSize}:d{request.BusinessDivisionId}:ds{request.DivisionSlug}:c{request.CategoryId}:cs{request.CategorySlug}:br{request.Brand}:sf{request.Surface}:fn{request.Finish}:v360{request.Show360View}:a{request.IsActive}:f{request.IsFeatured}:oos{request.IsOutOfStock}:q{request.Search}:sb{request.SortBy}:sd{request.SortDirection}";
 
         return await _cache.GetOrSetAsync(cacheKey, async () =>
         {
@@ -188,6 +189,7 @@ public class ProductService : IProductService
         await _cache.RemoveAsync(CacheKeys.DashboardStats, ct);
         await _cache.IncrementVersionAsync(CacheKeys.ProductsListVersion, ct);
         await _cache.IncrementVersionAsync(CacheKeys.CategoriesListVersion, ct);
+        await _cache.IncrementVersionAsync(CacheKeys.DivisionsListVersion, ct);
         await _cache.IncrementVersionAsync(CacheKeys.SurfacesListVersion, ct);
     }
 }

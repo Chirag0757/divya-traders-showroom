@@ -195,6 +195,13 @@ export function ProductDetailClient({
   catalogIsDirectDownload = false,
 }: ProductDetailClientProps) {
   const [product, setProduct] = useState<Product>(initialProduct);
+  const isTile = !product.productTemplateType || product.productTemplateType === "tile";
+  const primarySpecLabel = product.primarySpecLabel || (isTile ? "Dimensions" : "Capacity / Rating");
+  const secondarySpecLabel = product.secondarySpecLabel || (isTile ? "Thickness" : "Architecture / Config");
+  const tertiarySpecLabel = product.tertiarySpecLabel || (isTile ? "Carton Coverage" : "Protection / Standards");
+  const effectiveCatalogHref = product.brochurePdfUrl || catalogDownloadHref;
+  const effectiveCatalogIsDirect = Boolean(product.brochurePdfUrl) || catalogIsDirectDownload;
+
   const [changeTileDrawerOpen, setChangeTileDrawerOpen] = useState(false);
   const [drawerPaged, setDrawerPaged] = useState<PagedResponse<Product> | null>(
     initialCategoryTiles.length > 0
@@ -213,8 +220,8 @@ export function ProductDetailClient({
   const [drawerError, setDrawerError] = useState<string | null>(null);
   const [inquiryOpen, setInquiryOpen] = useState(false);
   const [activeFeatureInfo, setActiveFeatureInfo] = useState<string | null>(null);
-  const [inquiryDefaultType, setInquiryDefaultType] = useState<"Request a Sample" | "Enquire About This Tile">(
-    "Enquire About This Tile"
+  const [inquiryDefaultType, setInquiryDefaultType] = useState<string>(
+    isTile ? "Enquire About This Tile" : "Request a Quote"
   );
 
   useEffect(() => {
@@ -268,6 +275,14 @@ export function ProductDetailClient({
             <Link href="/" className="hover:text-navy-900">Home</Link>
             <span>/</span>
             <Link href="/collections" className="hover:text-navy-900">Collections</Link>
+            {product.businessDivisionName && product.businessDivisionSlug && (
+              <>
+                <span>/</span>
+                <Link href={`/divisions/${product.businessDivisionSlug}`} className="hover:text-navy-900">
+                  {product.businessDivisionName}
+                </Link>
+              </>
+            )}
             <span>/</span>
             <Link href={`/collections/${product.categorySlug}`} className="hover:text-navy-900 font-medium text-navy-900">
               {product.categoryName}
@@ -285,7 +300,7 @@ export function ProductDetailClient({
             >
               <Grid className="w-3.5 h-3.5 transition-transform duration-300 group-hover:rotate-90" />
               <span>
-                Change Tile
+                {isTile ? "Change Tile" : "Browse Category"}
                 {(drawerPaged?.totalRecords || categoryTileCount) > 0
                   ? ` (${drawerPaged?.totalRecords || categoryTileCount})`
                   : ""}
@@ -325,6 +340,11 @@ export function ProductDetailClient({
                 <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
                   {product.categoryName} · {product.productCode}
                 </span>
+                {product.brand && (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-navy-900 text-gold-300 text-[11px] font-bold uppercase tracking-wider">
+                    {product.brand}
+                  </span>
+                )}
                 {product.isOutOfStock ? (
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-bold uppercase tracking-wider">
                     Out of Stock
@@ -343,84 +363,99 @@ export function ProductDetailClient({
               </p>
               {product.isOutOfStock && (
                 <div className="mt-4 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-800">
-                  This tile design is currently <strong>Out of Stock</strong>. You can still preview it in 360° or submit an inquiry to check the next restock schedule.
+                  This {isTile ? "tile design" : "product"} is currently <strong>Out of Stock</strong>. You can still submit an inquiry to check lead time and availability.
                 </div>
               )}
             </div>
 
-            {/* Key Dimensions Strip */}
+            {/* Key Dimensions / Specs Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3.5">
               <div className="bg-white p-3 sm:p-4 rounded-xl border border-stone-200">
                 <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs text-slate-500 uppercase tracking-wider font-semibold">
                   <Ruler className="w-3.5 h-3.5 text-gold-600 shrink-0" />
-                  Dimensions
+                  {primarySpecLabel}
                 </div>
-                <p className="mt-1 sm:mt-1.5 text-xs sm:text-sm font-semibold text-navy-950">{product.dimensions}</p>
+                <p className="mt-1 sm:mt-1.5 text-xs sm:text-sm font-semibold text-navy-950">{product.dimensions || "—"}</p>
               </div>
               <div className="bg-white p-3 sm:p-4 rounded-xl border border-stone-200">
                 <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs text-slate-500 uppercase tracking-wider font-semibold">
                   <Layers className="w-3.5 h-3.5 text-gold-600 shrink-0" />
-                  Thickness
+                  {secondarySpecLabel}
                 </div>
-                <p className="mt-1 sm:mt-1.5 text-xs sm:text-sm font-semibold text-navy-950">{product.thickness}</p>
+                <p className="mt-1 sm:mt-1.5 text-xs sm:text-sm font-semibold text-navy-950">{product.thickness || "—"}</p>
               </div>
               <div className="col-span-2 sm:col-span-1 bg-white p-3 sm:p-4 rounded-xl border border-stone-200">
                 <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs text-slate-500 uppercase tracking-wider font-semibold">
                   <Package className="w-3.5 h-3.5 text-gold-600 shrink-0" />
-                  Carton Coverage
+                  {tertiarySpecLabel}
                 </div>
-                <p className="mt-1 sm:mt-1.5 text-xs sm:text-sm font-semibold text-navy-950">{product.cartonCoverage}</p>
+                <p className="mt-1 sm:mt-1.5 text-xs sm:text-sm font-semibold text-navy-950">{product.cartonCoverage || "—"}</p>
               </div>
             </div>
 
-            {/* Colors & Finishes */}
+            {/* Colors / Variants / Applications */}
             <div className="bg-white p-5 rounded-2xl border border-stone-200 space-y-4">
-              <div>
-                <h2 className="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2">
-                  Available Colors &amp; Tones
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {product.colors.map((color) => (
-                    <span
-                      key={color}
-                      className="px-3 py-1 rounded-full bg-stone-100 border border-stone-200 text-xs font-medium text-navy-900"
-                    >
-                      {color}
-                    </span>
-                  ))}
+              {product.colors.length > 0 && (
+                <div>
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2">
+                    {isTile ? "Available Colors & Tones" : "Options & Finishes"}
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {product.colors.map((color) => (
+                      <span
+                        key={color}
+                        className="px-3 py-1 rounded-full bg-stone-100 border border-stone-200 text-xs font-medium text-navy-900"
+                      >
+                        {color}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <div className="pt-3 border-t border-stone-100">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2">
-                  Surface Finishes
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {product.finishes.map((finish) => (
-                    <span
-                      key={finish}
-                      className="px-3 py-1 rounded-full bg-gold-100 border border-gold-400/40 text-xs font-semibold text-navy-950"
-                    >
-                      {finish}
-                    </span>
-                  ))}
+              )}
+              {product.finishes.length > 0 && (
+                <div className={product.colors.length > 0 ? "pt-3 border-t border-stone-100" : ""}>
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2">
+                    {isTile ? "Surface Finishes" : "Available Models / Configurations"}
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {product.finishes.map((finish) => (
+                      <span
+                        key={finish}
+                        className="px-3 py-1 rounded-full bg-gold-100 border border-gold-400/40 text-xs font-semibold text-navy-950"
+                      >
+                        {finish}
+                      </span>
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <div className="pt-3 border-t border-stone-100">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2">
-                  Recommended Applications
-                </h2>
-                <div className="flex flex-wrap gap-2">
-                  {product.applications.map((app) => (
-                    <Link
-                      key={app}
-                      href={`/surfaces/${toSurfaceSlug(app)}`}
-                      className="btn-showroom btn-showroom-outline px-3.5 py-1.5 rounded-full border border-stone-300 bg-white text-navy-900 text-xs font-semibold"
-                    >
-                      <span>{app}</span>
-                    </Link>
-                  ))}
+              )}
+              {product.applications.length > 0 && (
+                <div className={product.colors.length > 0 || product.finishes.length > 0 ? "pt-3 border-t border-stone-100" : ""}>
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-navy-900 mb-2">
+                    Recommended Applications
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {product.applications.map((app) =>
+                      isTile ? (
+                        <Link
+                          key={app}
+                          href={`/surfaces/${toSurfaceSlug(app)}`}
+                          className="btn-showroom btn-showroom-outline px-3.5 py-1.5 rounded-full border border-stone-300 bg-white text-navy-900 text-xs font-semibold"
+                        >
+                          <span>{app}</span>
+                        </Link>
+                      ) : (
+                        <span
+                          key={app}
+                          className="px-3.5 py-1.5 rounded-full border border-stone-300 bg-stone-50 text-navy-900 text-xs font-semibold"
+                        >
+                          {app}
+                        </span>
+                      )
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Primary Showroom CTAs */}
@@ -438,38 +473,38 @@ export function ProductDetailClient({
               <button
                 type="button"
                 onClick={() => {
-                  setInquiryDefaultType("Request a Sample");
+                  setInquiryDefaultType(isTile ? "Request a Sample" : "Request a Quote");
                   setInquiryOpen(true);
                 }}
                 className="group btn-showroom btn-showroom-gold flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-gold-500 text-navy-950 font-bold text-xs uppercase tracking-wider hover:bg-gold-400 shadow-md"
               >
                 <Sparkles className="w-4 h-4 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-12" />
-                <span>Request a Sample</span>
+                <span>{isTile ? "Request a Sample" : "Request a Quote"}</span>
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setInquiryDefaultType("Enquire About This Tile");
+                  setInquiryDefaultType(isTile ? "Enquire About This Tile" : "Request Datasheet / Specs");
                   setInquiryOpen(true);
                 }}
                 className="group btn-showroom btn-showroom-outline flex-1 min-w-[170px] inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border border-stone-300 bg-white text-navy-950 font-bold text-xs uppercase tracking-wider shadow-xs"
               >
                 <Mail className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                <span>Enquire About This Tile</span>
+                <span>{isTile ? "Enquire About This Tile" : "Request Datasheet"}</span>
               </button>
-              {catalogIsDirectDownload ? (
+              {effectiveCatalogIsDirect ? (
                 <a
-                  href={catalogDownloadHref}
+                  href={effectiveCatalogHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group btn-showroom btn-showroom-outline inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border border-stone-300 bg-white text-navy-900 font-semibold text-xs uppercase tracking-wider shadow-xs"
                 >
                   <FileDown className="w-4 h-4 text-gold-600 transition-transform duration-200 group-hover:translate-y-0.5" />
-                  <span>Download Catalog</span>
+                  <span>{product.brochurePdfUrl ? "Download Datasheet" : "Download Catalog"}</span>
                 </a>
               ) : (
                 <Link
-                  href={catalogDownloadHref}
+                  href={effectiveCatalogHref}
                   className="group btn-showroom btn-showroom-outline inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl border border-stone-300 bg-white text-navy-900 font-semibold text-xs uppercase tracking-wider shadow-xs"
                 >
                   <FileDown className="w-4 h-4 text-gold-600 transition-transform duration-200 group-hover:translate-y-0.5" />
@@ -480,7 +515,8 @@ export function ProductDetailClient({
           </div>
         </div>
 
-        {/* Our Features — Modern Architectural 3×3 Showcase (2-col on mobile!) */}
+        {/* Features Section — Tile 9 Standards for tiles, Dynamic Highlights for non-tiles */}
+        {isTile ? (
         <section className="mt-10 sm:mt-14 relative overflow-hidden bg-gradient-to-br from-white via-[#fcfaf6] to-[#f4efe4] rounded-2xl sm:rounded-3xl border border-[#e3d9c6] px-4 sm:px-10 py-7 sm:py-12 shadow-sm">
           {/* Subtle architectural top accent line matched to logo navy & gold */}
           <div
@@ -554,6 +590,29 @@ export function ProductDetailClient({
             })}
           </div>
         </section>
+        ) : product.features.length > 0 ? (
+        <section className="mt-10 sm:mt-12 bg-white rounded-2xl border border-[#e3d9c6] px-5 sm:px-8 py-7 sm:py-9 shadow-xs">
+          <div className="mb-5 pb-4 border-b border-stone-100">
+            <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold-600">
+              Key Highlights
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-navy-950 mt-1">
+              Product Features &amp; Capabilities
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {product.features.map((feat) => (
+              <div
+                key={feat}
+                className="flex items-start gap-3 p-4 rounded-xl bg-stone-50 border border-stone-200"
+              >
+                <CheckCircle2 className="w-5 h-5 text-gold-600 shrink-0 mt-0.5" />
+                <span className="text-sm font-medium text-navy-950 leading-snug">{feat}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+        ) : null}
 
         {/* Material & Technical Specifications */}
         <div className="mt-6 sm:mt-8 bg-white rounded-2xl border border-[#e3d9c6] overflow-hidden shadow-xs">
@@ -707,6 +766,7 @@ export function ProductDetailClient({
         productId={product.id}
         productName={product.name}
         productCode={product.productCode}
+        productTemplateType={product.productTemplateType || "tile"}
         defaultType={inquiryDefaultType}
       />
     </div>

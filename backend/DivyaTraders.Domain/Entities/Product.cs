@@ -31,6 +31,13 @@ public class Product : IAuditableEntity, ISoftDeletable
     [MaxLength(120)]
     public string CartonCoverage { get; set; } = "1.44 sq.m / 2 slabs";
 
+    [MaxLength(100)]
+    public string Brand { get; set; } = string.Empty;
+    [MaxLength(500)]
+    public string BrochurePdfUrl { get; set; } = string.Empty;
+    [MaxLength(500)]
+    public string ExternalUrl { get; set; } = string.Empty;
+
     public string ColorsJson { get; set; } = "[]";
     public string FinishesJson { get; set; } = "[]";
     public string SpecificationsJson { get; set; } = "{}";

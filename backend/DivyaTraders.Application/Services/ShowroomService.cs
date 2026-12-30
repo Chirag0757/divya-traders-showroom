@@ -202,12 +202,17 @@ public class ShowroomService : IShowroomService
         var matchedProducts = products
             .Where(p => p.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
                         || p.ProductCode.Contains(term, StringComparison.OrdinalIgnoreCase)
+                        || p.Brand.Contains(term, StringComparison.OrdinalIgnoreCase)
                         || p.ShortDescription.Contains(term, StringComparison.OrdinalIgnoreCase)
                         || p.Dimensions.Contains(term, StringComparison.OrdinalIgnoreCase)
-                        || (p.Category?.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false))
+                        || (p.Category?.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
+                        || (p.Category?.BusinessDivision?.Name.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false))
             .Select(p => new SearchResultItemResponse(
                 "Product", p.Id, p.Name, p.ShortDescription, p.ProductCode, p.Slug, p.PrimaryImageUrl,
-                p.Category?.Name ?? string.Empty, $"/products/{p.Slug}"));
+                string.IsNullOrWhiteSpace(p.Category?.BusinessDivision?.Name)
+                    ? (p.Category?.Name ?? string.Empty)
+                    : $"{p.Category!.BusinessDivision!.Name} · {p.Category.Name}",
+                $"/products/{p.Slug}"));
 
         var services = await _serviceRepository.GetAllAsync(activeOnly: true, ct);
         var matchedServices = services

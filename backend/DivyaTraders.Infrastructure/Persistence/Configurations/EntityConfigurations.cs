@@ -4,6 +4,18 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace DivyaTraders.Infrastructure.Persistence.Configurations;
 
+public class BusinessDivisionConfiguration : IEntityTypeConfiguration<BusinessDivision>
+{
+    public void Configure(EntityTypeBuilder<BusinessDivision> builder)
+    {
+        builder.HasIndex(d => d.Slug).IsUnique();
+        builder.HasMany(d => d.Categories)
+            .WithOne(c => c.BusinessDivision)
+            .HasForeignKey(c => c.BusinessDivisionId)
+            .OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public class CategoryConfiguration : IEntityTypeConfiguration<Category>
 {
     public void Configure(EntityTypeBuilder<Category> builder)

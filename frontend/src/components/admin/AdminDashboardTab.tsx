@@ -24,7 +24,7 @@ interface AdminDashboardTabProps {
   categories: Category[];
   onNavigateTab: (target: {
     tab: "catalog-mgr" | "inquiries";
-    subTab?: "products" | "categories";
+    subTab?: "divisions" | "products" | "categories";
     inquiryView?: "product" | "contact";
   }) => void;
 }

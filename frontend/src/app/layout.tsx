@@ -4,16 +4,26 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { NavigationProgress } from "@/components/NavigationProgress";
 import { GlobalTooltip } from "@/components/GlobalTooltip";
-import { fetchCategories, fetchContentBlock, fetchSurfacesPage } from "@/lib/server-api";
-import type { Category, SiteContentBlock, SurfaceApplication } from "@/lib/types";
+import {
+  fetchCategories,
+  fetchContentBlock,
+  fetchDivisionsTree,
+  fetchSurfacesPage,
+} from "@/lib/server-api";
+import type {
+  BusinessDivisionTree,
+  Category,
+  SiteContentBlock,
+  SurfaceApplication,
+} from "@/lib/types";
 
 export const metadata: Metadata = {
   title: {
-    default: "Divya Traders | Architectural Porcelain & Digital Tile Showroom",
-    template: "%s | Divya Traders Showroom",
+    default: "Divya Traders | Architectural Surfaces & Power Solutions",
+    template: "%s | Divya Traders",
   },
   description:
-    "Explore Divya Traders' curated marble-look, wood-look, stone-look, concrete-look, 3D architectural, and digital printed tile collections with interactive 360° room previews.",
+    "Explore Divya Traders' multi-sector trading catalog spanning architectural porcelain tiles with 360° room previews and Pacard Power & Energy Solutions (BESS, EV chargers, UPS, stabilizers, industrial batteries, and turnkey EPC).",
 };
 
 export default async function RootLayout({
@@ -21,16 +31,19 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  let divisions: BusinessDivisionTree[] = [];
   let categories: Category[] = [];
   let surfaces: SurfaceApplication[] = [];
   let contactBlock: SiteContentBlock | null = null;
 
-  const [catResult, surfResult, contactResult] = await Promise.allSettled([
+  const [divResult, catResult, surfResult, contactResult] = await Promise.allSettled([
+    fetchDivisionsTree(),
     fetchCategories(),
     fetchSurfacesPage(1, 10),
     fetchContentBlock("contact-info"),
   ]);
 
+  if (divResult.status === "fulfilled") divisions = divResult.value;
   if (catResult.status === "fulfilled") categories = catResult.value;
   if (surfResult.status === "fulfilled") surfaces = surfResult.value.items;
   if (contactResult.status === "fulfilled") contactBlock = contactResult.value;
@@ -48,9 +61,14 @@ export default async function RootLayout({
       <body className="min-h-screen flex flex-col antialiased selection:bg-gold-500/30 selection:text-navy-950">
         <NavigationProgress />
         <GlobalTooltip />
-        <Navbar initialCategories={categories} />
+        <Navbar initialDivisions={divisions} initialCategories={categories} />
         <main className="flex-1">{children}</main>
-        <Footer categories={categories} surfaces={surfaces} contactBlock={contactBlock} />
+        <Footer
+          divisions={divisions}
+          categories={categories}
+          surfaces={surfaces}
+          contactBlock={contactBlock}
+        />
       </body>
     </html>
   );

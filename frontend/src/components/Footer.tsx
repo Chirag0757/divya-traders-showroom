@@ -4,15 +4,16 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Mail, MapPin, Phone, FileDown, ShieldCheck } from "lucide-react";
-import type { Category, SiteContentBlock, SurfaceApplication } from "@/lib/types";
+import type { BusinessDivisionTree, Category, SiteContentBlock, SurfaceApplication } from "@/lib/types";
 
 interface FooterProps {
+  divisions?: BusinessDivisionTree[];
   categories?: Category[];
   surfaces?: SurfaceApplication[];
   contactBlock?: SiteContentBlock | null;
 }
 
-export function Footer({ categories = [], surfaces = [], contactBlock = null }: FooterProps) {
+export function Footer({ divisions = [], categories = [], surfaces = [], contactBlock = null }: FooterProps) {
   const pathname = usePathname();
   if (pathname?.startsWith("/admin")) return null;
 
@@ -49,7 +50,7 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
               />
             </div>
             <p className="text-sm leading-relaxed text-slate-600 max-w-md">
-              Divya Traders curates precision-rectified porcelain slabs, timber-look planks, outdoor stone pavers, and sculptural 3D wall tiles backed by strict lot traceability and PACARD project advisory.
+              Divya Traders is a multi-sector trading partner delivering architectural porcelain surfaces, 360° design visualization, and Pacard Power &amp; Energy Solutions (BESS, EV chargers, UPS, stabilizers, industrial batteries, and turnkey EPC).
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
@@ -57,7 +58,7 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
                 className="btn-showroom btn-showroom-gold inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-xs uppercase tracking-wider shadow-xs"
               >
                 <FileDown className="w-4 h-4" />
-                <span>View Tile Catalog</span>
+                <span>View Catalogs</span>
               </Link>
               <Link
                 href="/contact"
@@ -76,24 +77,30 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
             </h3>
             <ul className="space-y-2.5 text-sm">
               <li><Link href="/" className="hover:text-navy-950 transition-colors">Home</Link></li>
-              <li><Link href="/features" className="hover:text-navy-950 transition-colors">Tile Features</Link></li>
-              <li><Link href="/surfaces" className="hover:text-navy-950 transition-colors">Surface Applications</Link></li>
               <li><Link href="/collections" className="hover:text-navy-950 transition-colors">All Collections</Link></li>
-              <li><Link href="/our-service" className="hover:text-navy-950 transition-colors">Our Service</Link></li>
+              <li><Link href="/surfaces" className="hover:text-navy-950 transition-colors">Surface Applications</Link></li>
+              <li><Link href="/features" className="hover:text-navy-950 transition-colors">Tile Features</Link></li>
               <li><Link href="/services" className="hover:text-navy-950 transition-colors">PACARD Services</Link></li>
               <li><Link href="/about" className="hover:text-navy-950 transition-colors">About Us</Link></li>
               <li><Link href="/contact" className="hover:text-navy-950 transition-colors">Contact Us</Link></li>
             </ul>
           </div>
 
-          {/* Collections & Surfaces */}
+          {/* Business Divisions & Collections */}
           <div>
             <h3 className="text-xs font-bold uppercase tracking-widest text-navy-900 mb-3 sm:mb-4 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-gold-500" />
-              Collections &amp; Surfaces
+              Divisions &amp; Catalog
             </h3>
             <ul className="space-y-2.5 text-sm">
-              {categories.slice(0, 6).map((c) => (
+              {divisions.map((d) => (
+                <li key={d.slug}>
+                  <Link href={`/divisions/${d.slug}`} className="font-semibold text-navy-900 hover:text-gold-600 transition-colors">
+                    {d.name}
+                  </Link>
+                </li>
+              ))}
+              {categories.slice(0, 4).map((c) => (
                 <li key={c.slug}>
                   <Link href={`/collections/${c.slug}`} className="hover:text-navy-950 transition-colors">
                     {c.name}
@@ -177,7 +184,7 @@ export function Footer({ categories = [], surfaces = [], contactBlock = null }: 
         <div className="mt-12 pt-8 border-t border-[#e2d8c9] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <p>&copy; {new Date().getFullYear()} Divya Traders. All architectural designs &amp; specifications reserved.</p>
           <p className="text-slate-500">
-            Architectural Porcelain &amp; Digital Tile Showroom
+            Architectural Surfaces &amp; Power &amp; Energy Solutions
           </p>
         </div>
       </div>

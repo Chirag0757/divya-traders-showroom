@@ -15,7 +15,7 @@ import {
   UserCog,
 } from "lucide-react";
 import { apiFetchData } from "@/lib/api";
-import type { Category, DashboardStats, PagedResponse } from "@/lib/types";
+import type { BusinessDivision, Category, DashboardStats, PagedResponse } from "@/lib/types";
 import { AdminLoginGate, type AdminSession } from "@/components/admin/AdminLoginGate";
 import { AdminPaginationBar } from "@/components/admin/AdminPaginationBar";
 import { CenterTileLoader } from "@/components/CenterTileLoader";
@@ -84,10 +84,11 @@ export default function AdminPage() {
   const [session, setSession] = useState<AdminSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [tab, setTab] = useState<TabId>("dashboard");
-  const [catalogSubTab, setCatalogSubTab] = useState<"products" | "categories">("products");
+  const [catalogSubTab, setCatalogSubTab] = useState<"divisions" | "categories" | "products">("products");
   const [inquiryView, setInquiryView] = useState<"product" | "contact">("product");
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [divisions, setDivisions] = useState<BusinessDivision[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
 
   // Security Audit Log server-side pagination state
@@ -137,14 +138,19 @@ export default function AdminPage() {
     if (!session?.token) return;
     const headers = { Authorization: `Bearer ${session.token}` };
     try {
-      const [dStats, dCatsPage] = await Promise.all([
+      const [dStats, dDivsPage, dCatsPage] = await Promise.all([
         apiFetchData<DashboardStats>("/api/admin/dashboard", { headers }),
+        apiFetchData<PagedResponse<BusinessDivision>>(
+          "/api/divisions?pageNumber=1&pageSize=100&sortBy=DisplayOrder&sortDirection=ASC",
+          { headers }
+        ),
         apiFetchData<PagedResponse<Category>>(
           "/api/categories?pageNumber=1&pageSize=100&sortBy=DisplayOrder&sortDirection=ASC",
           { headers }
         ),
       ]);
       setStats(dStats);
+      setDivisions(dDivsPage.items);
       setCategories(dCatsPage.items);
     } catch {
       sessionStorage.removeItem(STORAGE_KEY);
@@ -204,7 +210,7 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (session?.token) {
-      loadSummary();
+      void loadSummary();
     }
   }, [session?.token, loadSummary]);
 
@@ -331,6 +337,7 @@ export default function AdminPage() {
         {tab === "catalog-mgr" && (
           <AdminCatalogManagerTab
             token={session.token}
+            divisions={divisions}
             categories={categories}
             totalProductsCount={stats?.totalProducts ?? 0}
             initialSubTab={catalogSubTab}

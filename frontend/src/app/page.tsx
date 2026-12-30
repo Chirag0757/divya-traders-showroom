@@ -18,6 +18,7 @@ import {
   fetchActiveBanners,
   fetchCategories,
   fetchContentBlock,
+  fetchDivisionsTree,
   fetchFeaturesPage,
   fetchPacardServicesCount,
   fetchProductsPage,
@@ -48,6 +49,7 @@ export default async function HomePage() {
     achievementsRes,
     featuresRes,
     surfacesRes,
+    divisionsRes,
     categoriesRes,
     featuredProductsRes,
     servicesCountRes,
@@ -59,8 +61,9 @@ export default async function HomePage() {
     fetchAchievements(),
     fetchFeaturesPage(1, 6),
     fetchSurfacesPage(1, 10),
+    fetchDivisionsTree(),
     fetchCategories(),
-    fetchProductsPage({ featured: true, pageNumber: 1, pageSize: 4 }),
+    fetchProductsPage({ featured: true, pageNumber: 1, pageSize: 8 }),
     fetchPacardServicesCount(),
     fetchContentBlock("home-pacard-banner"),
     fetchContentBlock("home-sections"),
@@ -71,6 +74,7 @@ export default async function HomePage() {
   const achievements = achievementsRes.status === "fulfilled" ? achievementsRes.value : [];
   const features = featuresRes.status === "fulfilled" ? featuresRes.value.items : [];
   const surfaces = surfacesRes.status === "fulfilled" ? surfacesRes.value.items : [];
+  const divisions = divisionsRes.status === "fulfilled" ? divisionsRes.value : [];
   const allCategories = categoriesRes.status === "fulfilled" ? categoriesRes.value : [];
   const featuredCategories = allCategories.filter((c) => c.isFeatured);
   const featuredProducts = featuredProductsRes.status === "fulfilled" ? featuredProductsRes.value.items : [];
@@ -153,6 +157,69 @@ export default async function HomePage() {
     <div>
       {/* 4.1 Hero Image Carousel */}
       <HeroCarousel banners={banners} />
+
+      {/* Our Business Divisions (Dynamic Multi-Vertical Showcase) */}
+      {divisions.length > 0 && (
+        <section className="py-10 sm:py-14 bg-[#f7f3ec] border-b border-stone-200/90">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-7 sm:mb-9">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
+                  Multi-Sector Trading Partner
+                </span>
+                <h2 className="font-display text-3xl sm:text-4xl font-semibold text-navy-950 mt-1.5">
+                  Our Business Divisions
+                </h2>
+              </div>
+              <Link
+                href="/collections"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 hover:text-gold-600 transition-colors"
+              >
+                Explore All Collections <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-7">
+              {divisions.map((div) => (
+                <Link
+                  key={div.id}
+                  href={`/divisions/${div.slug}`}
+                  className="group relative rounded-2xl overflow-hidden bg-navy-950 min-h-[260px] sm:min-h-[300px] border border-stone-200 shadow-md hover:shadow-xl transition-all flex flex-col justify-end p-6 sm:p-8"
+                >
+                  {div.imageUrl && (
+                    <img
+                      src={div.imageUrl}
+                      alt={div.name}
+                      loading="lazy"
+                      className="absolute inset-0 w-full h-full object-cover opacity-55 group-hover:scale-105 group-hover:opacity-65 transition-all duration-700"
+                    />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-navy-950/95 via-navy-950/55 to-navy-950/20" />
+                  <div className="relative text-white space-y-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-gold-500 text-navy-950 text-[10px] font-bold uppercase tracking-wider">
+                        {div.categoryCount} Categories
+                      </span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-white/15 backdrop-blur-xs border border-white/25 text-white text-[10px] font-semibold uppercase tracking-wider">
+                        {div.productCount} {div.productTemplateType === "tile" ? "Designs" : "Products"}
+                      </span>
+                    </div>
+                    <h3 className="font-display text-2xl sm:text-3xl font-semibold group-hover:text-gold-300 transition-colors">
+                      {div.name}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-stone-200 line-clamp-2 max-w-xl">
+                      {div.tagline || div.description}
+                    </p>
+                    <span className="pt-1 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gold-300">
+                      Explore {div.name}
+                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 4.2 Company Introduction */}
       {(companyIntro || introImages.length > 0) && (
@@ -404,7 +471,7 @@ export default async function HomePage() {
                       loading="lazy"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                     />
-                    <div className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 px-2 py-0.5 sm:px-3 sm:py-1 rounded-full bg-navy-950/88 text-gold-300 text-[9px] sm:text-[11px] font-semibold uppercase tracking-wider backdrop-blur-xs">
+                    <div className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 px-2 py-0.5 sm:px-3 sm:py-1 rounded-full bg-navy-950/90 text-gold-300 text-[9px] sm:text-[11px] font-semibold uppercase tracking-wider backdrop-blur-xs">
                       {cat.productCount} Designs
                     </div>
                   </div>

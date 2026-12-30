@@ -9,17 +9,20 @@ public class DashboardService : IDashboardService
 {
     private readonly IProductRepository _productRepository;
     private readonly ICategoryRepository _categoryRepository;
+    private readonly IBusinessDivisionRepository _divisionRepository;
     private readonly IInquiryRepository _inquiryRepository;
     private readonly ICacheService _cache;
 
     public DashboardService(
         IProductRepository productRepository,
         ICategoryRepository categoryRepository,
+        IBusinessDivisionRepository divisionRepository,
         IInquiryRepository inquiryRepository,
         ICacheService cache)
     {
         _productRepository = productRepository;
         _categoryRepository = categoryRepository;
+        _divisionRepository = divisionRepository;
         _inquiryRepository = inquiryRepository;
         _cache = cache;
     }
@@ -31,6 +34,8 @@ public class DashboardService : IDashboardService
             var activeProducts = await _productRepository.CountAsync(true, ct);
             var totalCategories = await _categoryRepository.CountAsync(false, ct);
             var activeCategories = await _categoryRepository.CountAsync(true, ct);
+            var totalDivisions = await _divisionRepository.CountAsync(false, ct);
+            var activeDivisions = await _divisionRepository.CountAsync(true, ct);
 
             var inquiries = await _inquiryRepository.GetProductInquiriesAsync(null, ct);
             var contacts = await _inquiryRepository.GetContactRequestsAsync(null, ct);
@@ -82,6 +87,8 @@ public class DashboardService : IDashboardService
                 activeProducts,
                 totalCategories,
                 activeCategories,
+                totalDivisions,
+                activeDivisions,
                 inquiries.Count,
                 inquiries.Count(i => i.Status == "New"),
                 contacts.Count,

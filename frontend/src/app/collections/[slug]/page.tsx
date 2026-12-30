@@ -55,17 +55,37 @@ export default async function CategoryDetailPage({
         <div className="absolute inset-0 bg-gradient-to-r from-[#fbf9f5]/95 via-[#f4eee5]/88 to-[#ece3d5]/70" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-center gap-3 mb-5">
-            <BackButton fallbackHref="/collections" variant="light" />
+            <BackButton
+              fallbackHref={
+                data.category.businessDivisionSlug
+                  ? `/divisions/${data.category.businessDivisionSlug}`
+                  : "/collections"
+              }
+              variant="light"
+            />
+            {data.category.businessDivisionName && data.category.businessDivisionSlug && (
+              <Link
+                href={`/divisions/${data.category.businessDivisionSlug}`}
+                className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-stone-300 bg-white/85 text-xs font-semibold uppercase tracking-wider text-navy-900"
+              >
+                <ArrowLeft className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-1" />
+                <span>{data.category.businessDivisionName}</span>
+              </Link>
+            )}
             <Link
               href="/collections"
               className="group btn-showroom btn-showroom-outline inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-stone-300 bg-white/85 text-xs font-semibold uppercase tracking-wider text-gold-600"
             >
-              <ArrowLeft className="w-4 h-4 transition-transform duration-300 group-hover:-translate-x-1" />
               <span>All Collections</span>
             </Link>
           </div>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
+              {data.category.businessDivisionName && (
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold-600 block mb-1">
+                  {data.category.businessDivisionName}
+                </span>
+              )}
               <h1 className="font-display text-4xl sm:text-5xl font-semibold text-navy-950">
                 {data.category.name}
               </h1>
@@ -76,15 +96,20 @@ export default async function CategoryDetailPage({
             <div className="flex flex-wrap items-center gap-3">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/90 border border-stone-200 text-sm text-navy-900 shadow-xs">
                 <Layers className="w-4 h-4 text-gold-600" />
-                <span>{data.products.totalRecords} Active Designs</span>
+                <span>
+                  {data.products.totalRecords} Active{" "}
+                  {data.category.productTemplateType === "tile" ? "Designs" : "Products"}
+                </span>
               </div>
-              <Link
-                href={`/catalog?category=${data.category.slug}`}
-                className="btn-showroom btn-showroom-gold inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400"
-              >
-                <BookOpen className="w-4 h-4" />
-                <span>Open Notebook Catalog</span>
-              </Link>
+              {data.category.productTemplateType === "tile" && (
+                <Link
+                  href={`/catalog?category=${data.category.slug}`}
+                  className="btn-showroom btn-showroom-gold inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gold-500 text-navy-950 text-xs font-bold uppercase tracking-wider hover:bg-gold-400"
+                >
+                  <BookOpen className="w-4 h-4" />
+                  <span>Open Notebook Catalog</span>
+                </Link>
+              )}
             </div>
           </div>
         </div>
@@ -94,9 +119,11 @@ export default async function CategoryDetailPage({
         <CollectionProductsClient
           categorySlug={data.category.slug}
           categoryName={data.category.name}
+          productTemplateType={data.category.productTemplateType || "tile"}
           initialPage={data.products}
           availableFinishes={data.availableFinishes}
           availableApplications={data.availableApplications}
+          availableBrands={data.availableBrands || []}
         />
       </section>
     </div>

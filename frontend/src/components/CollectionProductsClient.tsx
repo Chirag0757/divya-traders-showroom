@@ -14,18 +14,23 @@ const PAGE_SIZE = 15;
 interface CollectionProductsClientProps {
   categorySlug: string;
   categoryName: string;
+  productTemplateType?: string;
   initialPage: PagedResponse<Product>;
   availableFinishes: string[];
   availableApplications: string[];
+  availableBrands?: string[];
 }
 
 export function CollectionProductsClient({
   categorySlug,
   categoryName,
+  productTemplateType = "tile",
   initialPage,
   availableFinishes,
   availableApplications,
+  availableBrands = [],
 }: CollectionProductsClientProps) {
+  const isTile = !productTemplateType || productTemplateType === "tile";
   const topRef = useRef<HTMLDivElement>(null);
   const isFirstRenderRef = useRef(true);
 
@@ -35,6 +40,7 @@ export function CollectionProductsClient({
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedFinish, setSelectedFinish] = useState<string>("all");
   const [selectedApplication, setSelectedApplication] = useState<string>("all");
+  const [selectedBrand, setSelectedBrand] = useState<string>("all");
   const [only360, setOnly360] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +52,7 @@ export function CollectionProductsClient({
     setDebouncedSearch("");
     setSelectedFinish("all");
     setSelectedApplication("all");
+    setSelectedBrand("all");
     setOnly360(false);
     isFirstRenderRef.current = true;
   }, [categorySlug, initialPage]);
@@ -64,6 +71,7 @@ export function CollectionProductsClient({
         q: string;
         finish: string;
         surface: string;
+        brand: string;
         show360: boolean;
       },
       scrollToTop = false
@@ -78,6 +86,7 @@ export function CollectionProductsClient({
           q: filters.q || undefined,
           finish: filters.finish !== "all" ? filters.finish : undefined,
           surface: filters.surface !== "all" ? filters.surface : undefined,
+          brand: filters.brand !== "all" ? filters.brand : undefined,
           show360View: filters.show360 ? true : undefined,
           sortBy: "Id",
           sortDirection: "ASC",
@@ -96,7 +105,7 @@ export function CollectionProductsClient({
           topRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load tile products.");
+        setError(err instanceof Error ? err.message : "Failed to load products.");
       } finally {
         setLoading(false);
       }
@@ -104,7 +113,6 @@ export function CollectionProductsClient({
     [categorySlug]
   );
 
-  // Trigger server-side API call whenever filters change (skipping initial SSR load)
   useEffect(() => {
     if (isFirstRenderRef.current) {
       isFirstRenderRef.current = false;
@@ -114,9 +122,10 @@ export function CollectionProductsClient({
       q: debouncedSearch,
       finish: selectedFinish,
       surface: selectedApplication,
+      brand: selectedBrand,
       show360: only360,
     });
-  }, [debouncedSearch, selectedFinish, selectedApplication, only360, loadPage]);
+  }, [debouncedSearch, selectedFinish, selectedApplication, selectedBrand, only360, loadPage]);
 
   const handlePageChange = (nextPage: number) => {
     loadPage(
@@ -125,6 +134,7 @@ export function CollectionProductsClient({
         q: debouncedSearch,
         finish: selectedFinish,
         surface: selectedApplication,
+        brand: selectedBrand,
         show360: only360,
       },
       true
@@ -135,6 +145,7 @@ export function CollectionProductsClient({
     searchQuery.trim().length > 0 ||
     selectedFinish !== "all" ||
     selectedApplication !== "all" ||
+    selectedBrand !== "all" ||
     only360;
 
   const resetFilters = () => {
@@ -142,6 +153,7 @@ export function CollectionProductsClient({
     setDebouncedSearch("");
     setSelectedFinish("all");
     setSelectedApplication("all");
+    setSelectedBrand("all");
     setOnly360(false);
   };
 
@@ -149,7 +161,7 @@ export function CollectionProductsClient({
     return (
       <div className="bg-white rounded-2xl border border-stone-200 p-12 text-center">
         <p className="text-slate-600">
-          No active tile designs are currently listed in this collection.
+          No active {isTile ? "tile designs" : "products"} are currently listed in this category.
         </p>
       </div>
     );
@@ -157,7 +169,6 @@ export function CollectionProductsClient({
 
   return (
     <div ref={topRef} className="space-y-8 scroll-mt-24">
-      {/* Search & Filter Toolbar (All filters execute server-side) */}
       <div className="bg-white rounded-2xl border border-stone-200 p-4 sm:p-5 shadow-sm space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
           <div className="relative flex-1 max-w-xl">
@@ -166,7 +177,11 @@ export function CollectionProductsClient({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search ${categoryName} by name, SKU (e.g. DT-MB-101), size...`}
+              placeholder={
+                isTile
+                  ? `Search ${categoryName} by name, SKU (e.g. DT-MB-101), size...`
+                  : `Search ${categoryName} by name, SKU, brand, rating...`
+              }
               aria-label={`Search ${categoryName} products`}
               className="w-full pl-10 pr-10 py-2.5 text-sm bg-stone-50 border border-stone-200 rounded-xl text-navy-950 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-gold-500/50 focus:border-gold-500 focus:bg-white transition-all"
             />
@@ -183,16 +198,30 @@ export function CollectionProductsClient({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {!isTile && availableBrands.length > 0 && (
+              <CustomSelect
+                size="sm"
+                ariaLabel="Filter by brand"
+                value={selectedBrand}
+                onChange={setSelectedBrand}
+                options={[
+                  { value: "all", label: "All Brands" },
+                  ...availableBrands.map((b) => ({ value: b, label: b })),
+                ]}
+                className="min-w-[140px]"
+              />
+            )}
+
             {availableFinishes.length > 0 && (
               <div className="flex items-center gap-1.5">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-gold-600 hidden sm:block" />
                 <CustomSelect
                   size="sm"
-                  ariaLabel="Filter by finish"
+                  ariaLabel={isTile ? "Filter by finish" : "Filter by variant"}
                   value={selectedFinish}
                   onChange={setSelectedFinish}
                   options={[
-                    { value: "all", label: "All Finishes" },
+                    { value: "all", label: isTile ? "All Finishes" : "All Variants" },
                     ...availableFinishes.map((finish) => ({ value: finish, label: finish })),
                   ]}
                   className="min-w-[148px]"
@@ -203,7 +232,7 @@ export function CollectionProductsClient({
             {availableApplications.length > 0 && (
               <CustomSelect
                 size="sm"
-                ariaLabel="Filter by surface application"
+                ariaLabel="Filter by application"
                 value={selectedApplication}
                 onChange={setSelectedApplication}
                 options={[
@@ -214,18 +243,20 @@ export function CollectionProductsClient({
               />
             )}
 
-            <button
-              type="button"
-              onClick={() => setOnly360((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all ${
-                only360
-                  ? "bg-navy-900 text-gold-400 border-navy-900 shadow-sm"
-                  : "bg-stone-50 text-navy-900 border-stone-200 hover:bg-stone-100"
-              }`}
-            >
-              <Box className="w-3.5 h-3.5" />
-              <span>360° Ready</span>
-            </button>
+            {isTile && (
+              <button
+                type="button"
+                onClick={() => setOnly360((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all ${
+                  only360
+                    ? "bg-navy-900 text-gold-400 border-navy-900 shadow-sm"
+                    : "bg-stone-50 text-navy-900 border-stone-200 hover:bg-stone-100"
+                }`}
+              >
+                <Box className="w-3.5 h-3.5" />
+                <span>360° Ready</span>
+              </button>
+            )}
 
             {hasActiveFilters && (
               <button
@@ -242,7 +273,8 @@ export function CollectionProductsClient({
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-stone-100 text-xs text-slate-500">
           <p>
-            <span className="font-semibold text-navy-950">{paged.totalRecords}</span> matching active designs in{" "}
+            <span className="font-semibold text-navy-950">{paged.totalRecords}</span> matching active{" "}
+            {isTile ? "designs" : "products"} in{" "}
             <span className="font-medium text-navy-900">{categoryName}</span> · Page{" "}
             <span className="font-semibold text-navy-950">{page}</span> of{" "}
             <span className="font-semibold text-navy-950">{Math.max(1, paged.totalPages)}</span>
@@ -263,21 +295,20 @@ export function CollectionProductsClient({
         </div>
       )}
 
-      {/* Paginated Product Grid (15 records per API call) */}
       <div className="relative">
         {loading && (
           <div className="absolute inset-0 z-20 flex items-start justify-center pt-20 bg-stone-50/65 backdrop-blur-[1px] rounded-2xl pointer-events-none">
-            <CenterTileLoader compact label="Loading Tiles..." />
+            <CenterTileLoader compact label="Loading Products..." />
           </div>
         )}
 
         {paged.items.length === 0 ? (
           <div className="bg-white rounded-2xl border border-stone-200 p-12 text-center space-y-3">
             <p className="font-display text-2xl font-semibold text-navy-950">
-              No matching tile designs found
+              No matching {isTile ? "tile designs" : "products"} found
             </p>
             <p className="text-sm text-slate-600 max-w-md mx-auto">
-              Try adjusting your search term or clearing the finish and application filters.
+              Try adjusting your search term or clearing the active filters.
             </p>
             <button
               type="button"
@@ -296,7 +327,6 @@ export function CollectionProductsClient({
         )}
       </div>
 
-      {/* <<  <    1  2  3  4  >  >> */}
       {paged.totalRecords > 0 && (
         <PaginationBar
           pageNumber={paged.pageNumber}
@@ -307,7 +337,7 @@ export function CollectionProductsClient({
           hasNextPage={paged.hasNextPage}
           loading={loading}
           onPageChange={handlePageChange}
-          itemLabel="designs"
+          itemLabel={isTile ? "designs" : "products"}
         />
       )}
     </div>

@@ -14,8 +14,39 @@ export interface PagedResponse<T> {
   hasNextPage: boolean;
 }
 
+export interface BusinessDivision {
+  id: number;
+  name: string;
+  slug: string;
+  tagline: string;
+  description: string;
+  imageUrl: string;
+  iconName: string;
+  productTemplateType: "tile" | "power-equipment" | "generic-trade" | string;
+  show360ByDefault: boolean;
+  primarySpecLabel: string;
+  secondarySpecLabel: string;
+  tertiarySpecLabel: string;
+  isActive: boolean;
+  isFeatured: boolean;
+  displayOrder: number;
+  categoryCount: number;
+  productCount: number;
+}
+
+export interface BusinessDivisionTree extends BusinessDivision {
+  categories: Category[];
+}
+
 export interface Category {
   id: number;
+  businessDivisionId?: number | null;
+  businessDivisionName?: string;
+  businessDivisionSlug?: string;
+  productTemplateType?: "tile" | "power-equipment" | "generic-trade" | string;
+  primarySpecLabel?: string;
+  secondarySpecLabel?: string;
+  tertiarySpecLabel?: string;
   name: string;
   slug: string;
   description: string;
@@ -29,11 +60,21 @@ export interface Category {
 export interface Product {
   id: number;
   categoryId: number;
+  businessDivisionId?: number | null;
+  businessDivisionName?: string;
+  businessDivisionSlug?: string;
+  productTemplateType?: "tile" | "power-equipment" | "generic-trade" | string;
+  primarySpecLabel?: string;
+  secondarySpecLabel?: string;
+  tertiarySpecLabel?: string;
   categoryName: string;
   categorySlug: string;
   name: string;
   slug: string;
   productCode: string;
+  brand?: string;
+  brochurePdfUrl?: string;
+  externalUrl?: string;
   shortDescription: string;
   description: string;
   primaryImageUrl: string;
@@ -167,6 +208,8 @@ export interface DashboardStats {
   activeProducts: number;
   totalCategories: number;
   activeCategories: number;
+  totalDivisions?: number;
+  activeDivisions?: number;
   totalProductInquiries: number;
   newProductInquiries: number;
   totalContactRequests: number;

@@ -923,6 +923,8 @@ public static class DbSeeder
         }
 
         await db.SaveChangesAsync();
+
+        await PacardCatalogSeeder.SeedDivisionsAndPowerCatalogAsync(db);
     }
 
     private sealed class SeedManifestItem

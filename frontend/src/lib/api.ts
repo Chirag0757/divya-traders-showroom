@@ -1,6 +1,8 @@
 import type {
   AchievementStat,
   ApiResponse,
+  BusinessDivision,
+  BusinessDivisionTree,
   CatalogDocument,
   Category,
   HeroBanner,
@@ -79,9 +81,32 @@ export async function fetchHomeShowroom(): Promise<HomeShowroomPayload> {
   return apiFetchData<HomeShowroomPayload>("/api/showroom/home");
 }
 
+export async function fetchDivisionsTree(): Promise<BusinessDivisionTree[]> {
+  return apiFetchData<BusinessDivisionTree[]>("/api/divisions/tree");
+}
+
+export async function fetchDivisionBySlug(slug: string): Promise<BusinessDivisionTree> {
+  return apiFetchData<BusinessDivisionTree>(`/api/divisions/slug/${encodeURIComponent(slug)}`);
+}
+
+export async function fetchDivisionsPage(
+  pageNumber = 1,
+  pageSize = 50
+): Promise<PagedResponse<BusinessDivision>> {
+  const qs = new URLSearchParams({
+    pageNumber: String(pageNumber),
+    pageSize: String(pageSize),
+    isActive: "true",
+    sortBy: "DisplayOrder",
+    sortDirection: "ASC",
+  });
+  return apiFetchData<PagedResponse<BusinessDivision>>(`/api/divisions?${qs}`);
+}
+
 export async function fetchCategoriesPage(
   pageNumber = 1,
-  pageSize = 15
+  pageSize = 15,
+  divisionSlug?: string
 ): Promise<PagedResponse<Category>> {
   const qs = new URLSearchParams({
     pageNumber: String(pageNumber),
@@ -90,6 +115,9 @@ export async function fetchCategoriesPage(
     sortBy: "DisplayOrder",
     sortDirection: "ASC",
   });
+  if (divisionSlug && divisionSlug !== "all") {
+    qs.set("divisionSlug", divisionSlug);
+  }
   return apiFetchData<PagedResponse<Category>>(`/api/categories?${qs}`);
 }
 
@@ -107,6 +135,7 @@ export async function fetchCategoryDetail(
   products: PagedResponse<Product>;
   availableFinishes: string[];
   availableApplications: string[];
+  availableBrands: string[];
 }> {
   const qs = new URLSearchParams({
     pageNumber: String(pageNumber),
@@ -120,7 +149,9 @@ export async function fetchCategoryDetail(
 export async function fetchProductsPage(params?: {
   pageNumber?: number;
   pageSize?: number;
+  divisionSlug?: string;
   categorySlug?: string;
+  brand?: string;
   surface?: string;
   finish?: string;
   show360View?: boolean;
@@ -136,8 +167,14 @@ export async function fetchProductsPage(params?: {
     sortBy: params?.sortBy ?? "Id",
     sortDirection: params?.sortDirection ?? "ASC",
   });
+  if (params?.divisionSlug && params.divisionSlug !== "all") {
+    qs.set("divisionSlug", params.divisionSlug);
+  }
   if (params?.categorySlug && params.categorySlug !== "all") {
     qs.set("categorySlug", params.categorySlug);
+  }
+  if (params?.brand && params.brand !== "all") {
+    qs.set("brand", params.brand);
   }
   if (params?.surface && params.surface !== "all") {
     qs.set("surface", params.surface);

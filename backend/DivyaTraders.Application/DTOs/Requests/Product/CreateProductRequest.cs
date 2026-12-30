@@ -13,6 +13,9 @@ public class CreateProductRequest
     public string Dimensions { get; set; } = "600 × 1200 mm";
     public string Thickness { get; set; } = "9.5 mm";
     public string CartonCoverage { get; set; } = "1.44 sq.m / 2 slabs";
+    public string? Brand { get; set; }
+    public string? BrochurePdfUrl { get; set; }
+    public string? ExternalUrl { get; set; }
     public List<string>? Colors { get; set; }
     public List<string>? Finishes { get; set; }
     public Dictionary<string, string>? Specifications { get; set; }

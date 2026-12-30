@@ -58,6 +58,7 @@ public static class DependencyInjection
         services.AddSingleton<ICacheService, RedisCacheService>();
 
         // Repositories
+        services.AddScoped<IBusinessDivisionRepository, BusinessDivisionRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ICatalogRepository, CatalogRepository>();

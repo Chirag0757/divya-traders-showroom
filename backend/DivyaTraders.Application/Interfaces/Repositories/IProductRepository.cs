@@ -12,7 +12,7 @@ public interface IProductRepository
     Task<Product?> GetBySlugAsync(string slug, bool activeOnly = false, CancellationToken ct = default);
     Task<List<Product>> GetRelatedInCategoryAsync(int categoryId, int currentProductId, int take = 24, CancellationToken ct = default);
     Task<List<Product>> GetVisualizerTilesAsync(int take = 24, CancellationToken ct = default);
-    Task<(List<string> Finishes, List<string> Applications)> GetFilterMetadataByCategoryAsync(string categorySlug, CancellationToken ct = default);
+    Task<(List<string> Finishes, List<string> Applications, List<string> Brands)> GetFilterMetadataByCategoryAsync(string categorySlug, CancellationToken ct = default);
     Task<Dictionary<int, int>> GetSurfaceCategoryCountsAsync(string surfaceName, CancellationToken ct = default);
     Task<Dictionary<int, int>> GetActiveCountsByCategoryAsync(CancellationToken ct = default);
     Task<Dictionary<int, int>> GetAllCountsByCategoryAsync(CancellationToken ct = default);

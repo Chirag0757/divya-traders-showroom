@@ -9,6 +9,8 @@ export function buildHdImageUrl(rawSrc: string, width = 1200, quality = 85): str
   if (!trimmed) return "";
   if (
     trimmed.startsWith("/images/tiles/") ||
+    trimmed.startsWith("/images/power/") ||
+    trimmed.startsWith("/images/services/") ||
     trimmed.startsWith("/uploads/") ||
     trimmed.startsWith("/images/hero-") ||
     trimmed.startsWith("/images/surface-")

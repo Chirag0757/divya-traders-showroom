@@ -3,26 +3,78 @@ using DivyaTraders.Application.Common.Helpers;
 using DivyaTraders.Domain.Entities;
 using DivyaTraders.Application.DTOs.Requests.Catalog;
 using DivyaTraders.Application.DTOs.Requests.Category;
+using DivyaTraders.Application.DTOs.Requests.Division;
 using DivyaTraders.Application.DTOs.Requests.Inquiry;
 using DivyaTraders.Application.DTOs.Requests.PacardService;
 using DivyaTraders.Application.DTOs.Requests.Surface;
 using DivyaTraders.Application.DTOs.Responses.Catalog;
 using DivyaTraders.Application.DTOs.Responses.Category;
+using DivyaTraders.Application.DTOs.Responses.Division;
 using DivyaTraders.Application.DTOs.Responses.Inquiry;
 using DivyaTraders.Application.DTOs.Responses.PacardService;
 using DivyaTraders.Application.DTOs.Responses.Surface;
 
 namespace DivyaTraders.Application.Mapping;
 
+public class BusinessDivisionMappingProfile : Profile
+{
+    public BusinessDivisionMappingProfile()
+    {
+        CreateMap<BusinessDivision, BusinessDivisionResponse>()
+            .ForMember(d => d.CategoryCount, o => o.Ignore())
+            .ForMember(d => d.ProductCount, o => o.Ignore());
+
+        CreateMap<BusinessDivision, BusinessDivisionTreeResponse>()
+            .ForMember(d => d.CategoryCount, o => o.Ignore())
+            .ForMember(d => d.ProductCount, o => o.Ignore())
+            .ForMember(d => d.Categories, o => o.Ignore());
+
+        CreateMap<CreateBusinessDivisionRequest, BusinessDivision>()
+            .ForMember(d => d.Id, o => o.Ignore())
+            .ForMember(d => d.Categories, o => o.Ignore())
+            .ForMember(d => d.Name, o => o.MapFrom(s => s.Name.Trim()))
+            .ForMember(d => d.Tagline, o => o.MapFrom(s => (s.Tagline ?? string.Empty).Trim()))
+            .ForMember(d => d.Description, o => o.MapFrom(s => (s.Description ?? string.Empty).Trim()))
+            .ForMember(d => d.ImageUrl, o => o.MapFrom(s => (s.ImageUrl ?? string.Empty).Trim()))
+            .ForMember(d => d.IconName, o => o.MapFrom(s => string.IsNullOrWhiteSpace(s.IconName) ? "layers" : s.IconName.Trim()))
+            .ForMember(d => d.PrimarySpecLabel, o => o.MapFrom(s => string.IsNullOrWhiteSpace(s.PrimarySpecLabel) ? "Specification" : s.PrimarySpecLabel.Trim()))
+            .ForMember(d => d.SecondarySpecLabel, o => o.MapFrom(s => string.IsNullOrWhiteSpace(s.SecondarySpecLabel) ? "Configuration" : s.SecondarySpecLabel.Trim()))
+            .ForMember(d => d.TertiarySpecLabel, o => o.MapFrom(s => string.IsNullOrWhiteSpace(s.TertiarySpecLabel) ? "Standard / Pack" : s.TertiarySpecLabel.Trim()))
+            .ForMember(d => d.CreatedAtUtc, o => o.Ignore())
+            .ForMember(d => d.UpdatedAtUtc, o => o.Ignore());
+
+        CreateMap<UpdateBusinessDivisionRequest, BusinessDivision>()
+            .ForMember(d => d.Id, o => o.Ignore())
+            .ForMember(d => d.Categories, o => o.Ignore())
+            .ForMember(d => d.Name, o => o.MapFrom(s => s.Name.Trim()))
+            .ForMember(d => d.Tagline, o => o.MapFrom(s => (s.Tagline ?? string.Empty).Trim()))
+            .ForMember(d => d.Description, o => o.MapFrom(s => (s.Description ?? string.Empty).Trim()))
+            .ForMember(d => d.ImageUrl, o => o.MapFrom(s => (s.ImageUrl ?? string.Empty).Trim()))
+            .ForMember(d => d.IconName, o => o.MapFrom(s => string.IsNullOrWhiteSpace(s.IconName) ? "layers" : s.IconName.Trim()))
+            .ForMember(d => d.PrimarySpecLabel, o => o.MapFrom(s => string.IsNullOrWhiteSpace(s.PrimarySpecLabel) ? "Specification" : s.PrimarySpecLabel.Trim()))
+            .ForMember(d => d.SecondarySpecLabel, o => o.MapFrom(s => string.IsNullOrWhiteSpace(s.SecondarySpecLabel) ? "Configuration" : s.SecondarySpecLabel.Trim()))
+            .ForMember(d => d.TertiarySpecLabel, o => o.MapFrom(s => string.IsNullOrWhiteSpace(s.TertiarySpecLabel) ? "Standard / Pack" : s.TertiarySpecLabel.Trim()))
+            .ForMember(d => d.CreatedAtUtc, o => o.Ignore())
+            .ForMember(d => d.UpdatedAtUtc, o => o.Ignore());
+    }
+}
+
 public class CategoryMappingProfile : Profile
 {
     public CategoryMappingProfile()
     {
         CreateMap<Category, CategoryResponse>()
+            .ForMember(d => d.BusinessDivisionName, o => o.MapFrom(s => s.BusinessDivision != null ? s.BusinessDivision.Name : string.Empty))
+            .ForMember(d => d.BusinessDivisionSlug, o => o.MapFrom(s => s.BusinessDivision != null ? s.BusinessDivision.Slug : string.Empty))
+            .ForMember(d => d.ProductTemplateType, o => o.MapFrom(s => s.BusinessDivision != null ? s.BusinessDivision.ProductTemplateType : "tile"))
+            .ForMember(d => d.PrimarySpecLabel, o => o.MapFrom(s => s.BusinessDivision != null ? s.BusinessDivision.PrimarySpecLabel : "Dimensions"))
+            .ForMember(d => d.SecondarySpecLabel, o => o.MapFrom(s => s.BusinessDivision != null ? s.BusinessDivision.SecondarySpecLabel : "Thickness"))
+            .ForMember(d => d.TertiarySpecLabel, o => o.MapFrom(s => s.BusinessDivision != null ? s.BusinessDivision.TertiarySpecLabel : "Carton Coverage"))
             .ForMember(d => d.ProductCount, o => o.Ignore());
 
         CreateMap<CreateCategoryRequest, Category>()
             .ForMember(d => d.Id, o => o.Ignore())
+            .ForMember(d => d.BusinessDivision, o => o.Ignore())
             .ForMember(d => d.Products, o => o.Ignore())
             .ForMember(d => d.Name, o => o.MapFrom(s => s.Name.Trim()))
             .ForMember(d => d.Description, o => o.MapFrom(s => (s.Description ?? string.Empty).Trim()))
@@ -32,6 +84,7 @@ public class CategoryMappingProfile : Profile
 
         CreateMap<UpdateCategoryRequest, Category>()
             .ForMember(d => d.Id, o => o.Ignore())
+            .ForMember(d => d.BusinessDivision, o => o.Ignore())
             .ForMember(d => d.Products, o => o.Ignore())
             .ForMember(d => d.Name, o => o.MapFrom(s => s.Name.Trim()))
             .ForMember(d => d.Description, o => o.MapFrom(s => (s.Description ?? string.Empty).Trim()))

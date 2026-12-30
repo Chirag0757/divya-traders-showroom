@@ -17,7 +17,21 @@ public class CategoryRepository : ICategoryRepository
 
     public async Task<(List<Category> Items, int TotalRecords)> GetPagedAsync(GetCategoriesRequest request, CancellationToken ct = default)
     {
-        var query = _context.Categories.AsNoTracking().AsQueryable();
+        var query = _context.Categories
+            .AsNoTracking()
+            .Include(c => c.BusinessDivision)
+            .AsQueryable();
+
+        if (request.BusinessDivisionId.HasValue)
+        {
+            query = query.Where(c => c.BusinessDivisionId == request.BusinessDivisionId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.DivisionSlug))
+        {
+            var divSlug = request.DivisionSlug.Trim().ToLowerInvariant();
+            query = query.Where(c => c.BusinessDivision != null && c.BusinessDivision.Slug == divSlug);
+        }
 
         if (!string.IsNullOrWhiteSpace(request.CategoryName))
         {
@@ -58,18 +72,18 @@ public class CategoryRepository : ICategoryRepository
 
     public Task<List<Category>> GetAllAsync(bool activeOnly = false, bool featuredOnly = false, CancellationToken ct = default)
     {
-        var query = _context.Categories.AsNoTracking().AsQueryable();
+        var query = _context.Categories.AsNoTracking().Include(c => c.BusinessDivision).AsQueryable();
         if (activeOnly) query = query.Where(c => c.IsActive);
         if (featuredOnly) query = query.Where(c => c.IsFeatured);
         return query.OrderBy(c => c.DisplayOrder).ThenBy(c => c.Name).ThenBy(c => c.Id).ToListAsync(ct);
     }
 
     public Task<Category?> GetByIdAsync(int id, CancellationToken ct = default) =>
-        _context.Categories.FirstOrDefaultAsync(c => c.Id == id, ct);
+        _context.Categories.Include(c => c.BusinessDivision).FirstOrDefaultAsync(c => c.Id == id, ct);
 
     public Task<Category?> GetBySlugAsync(string slug, bool activeOnly = false, CancellationToken ct = default)
     {
-        var query = _context.Categories.AsNoTracking().Where(c => c.Slug == slug);
+        var query = _context.Categories.AsNoTracking().Include(c => c.BusinessDivision).Where(c => c.Slug == slug);
         if (activeOnly) query = query.Where(c => c.IsActive);
         return query.FirstOrDefaultAsync(ct);
     }
@@ -81,6 +95,7 @@ public class CategoryRepository : ICategoryRepository
     {
         _context.Categories.Add(category);
         await _context.SaveChangesAsync(ct);
+        await _context.Entry(category).Reference(c => c.BusinessDivision).LoadAsync(ct);
         return category;
     }
 
@@ -88,6 +103,7 @@ public class CategoryRepository : ICategoryRepository
     {
         _context.Categories.Update(category);
         await _context.SaveChangesAsync(ct);
+        await _context.Entry(category).Reference(c => c.BusinessDivision).LoadAsync(ct);
     }
 
     public async Task DeleteAsync(Category category, CancellationToken ct = default)

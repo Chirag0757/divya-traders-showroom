@@ -19,8 +19,20 @@ public class ProductRepository : IProductRepository
     {
         var query = _context.Products
             .AsNoTracking()
-            .Include(p => p.Category)
+            .Include(p => p.Category)!
+                .ThenInclude(c => c!.BusinessDivision)
             .AsQueryable();
+
+        if (request.BusinessDivisionId.HasValue)
+        {
+            query = query.Where(p => p.Category != null && p.Category.BusinessDivisionId == request.BusinessDivisionId.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.DivisionSlug))
+        {
+            var divSlug = request.DivisionSlug.Trim().ToLowerInvariant();
+            query = query.Where(p => p.Category != null && p.Category.BusinessDivision != null && p.Category.BusinessDivision.Slug == divSlug);
+        }
 
         if (request.CategoryId.HasValue)
         {
@@ -31,6 +43,12 @@ public class ProductRepository : IProductRepository
         {
             var slug = request.CategorySlug.Trim().ToLowerInvariant();
             query = query.Where(p => p.Category != null && p.Category.Slug == slug);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Brand))
+        {
+            var brandTerm = request.Brand.Trim();
+            query = query.Where(p => p.Brand == brandTerm);
         }
 
         if (request.IsActive.HasValue)
@@ -73,19 +91,44 @@ public class ProductRepository : IProductRepository
             query = query.Where(p =>
                 p.Name.Contains(term) ||
                 p.ProductCode.Contains(term) ||
+                p.Brand.Contains(term) ||
                 p.ShortDescription.Contains(term) ||
                 p.Dimensions.Contains(term) ||
-                (p.Category != null && p.Category.Name.Contains(term)));
+                (p.Category != null && p.Category.Name.Contains(term)) ||
+                (p.Category != null && p.Category.BusinessDivision != null && p.Category.BusinessDivision.Name.Contains(term)));
         }
 
         var totalRecords = await query.CountAsync(ct);
 
         query = ApplySorting(query, request.SortBy, request.SortDirection);
 
-        var items = await query
+        // Two-step key-first pagination prevents SQL Server from sorting NVARCHAR(MAX) JSON/text columns
+        // before OFFSET/FETCH (which previously caused 14-20s+ queries and frontend timeouts on SQLEXPRESS).
+        var pageIds = await query
             .Skip((request.PageNumber - 1) * request.PageSize)
             .Take(request.PageSize)
+            .Select(p => p.Id)
             .ToListAsync(ct);
+
+        if (pageIds.Count == 0)
+        {
+            return (new List<Product>(), totalRecords);
+        }
+
+        var itemsUnordered = await _context.Products
+            .AsNoTracking()
+            .Include(p => p.Category)!
+                .ThenInclude(c => c!.BusinessDivision)
+            .Where(p => pageIds.Contains(p.Id))
+            .ToListAsync(ct);
+
+        var orderMap = pageIds
+            .Select((id, index) => new { id, index })
+            .ToDictionary(x => x.id, x => x.index);
+
+        var items = itemsUnordered
+            .OrderBy(p => orderMap[p.Id])
+            .ToList();
 
         return (items, totalRecords);
     }
@@ -109,7 +152,8 @@ public class ProductRepository : IProductRepository
     {
         var query = _context.Products
             .AsNoTracking()
-            .Include(p => p.Category)
+            .Include(p => p.Category)!
+                .ThenInclude(c => c!.BusinessDivision)
             .Where(p => p.IsActive && p.Category != null && p.Category.IsActive);
 
         if (!string.IsNullOrWhiteSpace(categorySlug))
@@ -128,7 +172,7 @@ public class ProductRepository : IProductRepository
     public Task<Product?> GetByIdAsync(int id, bool includeCategory = true, CancellationToken ct = default)
     {
         var query = _context.Products.AsQueryable();
-        if (includeCategory) query = query.Include(p => p.Category);
+        if (includeCategory) query = query.Include(p => p.Category)!.ThenInclude(c => c!.BusinessDivision);
         return query.FirstOrDefaultAsync(p => p.Id == id, ct);
     }
 
@@ -136,7 +180,8 @@ public class ProductRepository : IProductRepository
     {
         var query = _context.Products
             .AsNoTracking()
-            .Include(p => p.Category)
+            .Include(p => p.Category)!
+                .ThenInclude(c => c!.BusinessDivision)
             .Where(p => p.Slug == slug);
 
         if (activeOnly)
@@ -167,13 +212,13 @@ public class ProductRepository : IProductRepository
             .Take(take)
             .ToListAsync(ct);
 
-    public async Task<(List<string> Finishes, List<string> Applications)> GetFilterMetadataByCategoryAsync(string categorySlug, CancellationToken ct = default)
+    public async Task<(List<string> Finishes, List<string> Applications, List<string> Brands)> GetFilterMetadataByCategoryAsync(string categorySlug, CancellationToken ct = default)
     {
         var slug = categorySlug.Trim().ToLowerInvariant();
         var rows = await _context.Products
             .AsNoTracking()
             .Where(p => p.IsActive && p.Category != null && p.Category.IsActive && p.Category.Slug == slug)
-            .Select(p => new { p.FinishesJson, p.ApplicationsJson })
+            .Select(p => new { p.FinishesJson, p.ApplicationsJson, p.Brand })
             .ToListAsync(ct);
 
         var finishes = rows
@@ -192,7 +237,15 @@ public class ProductRepository : IProductRepository
             .OrderBy(a => a)
             .ToList();
 
-        return (finishes, applications);
+        var brands = rows
+            .Select(r => r.Brand)
+            .Where(b => !string.IsNullOrWhiteSpace(b))
+            .Select(b => b.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(b => b)
+            .ToList();
+
+        return (finishes, applications, brands);
     }
 
     public async Task<Dictionary<int, int>> GetSurfaceCategoryCountsAsync(string surfaceName, CancellationToken ct = default)
@@ -241,6 +294,8 @@ public class ProductRepository : IProductRepository
         _context.Products.Add(product);
         await _context.SaveChangesAsync(ct);
         await _context.Entry(product).Reference(p => p.Category).LoadAsync(ct);
+        if (product.Category != null)
+            await _context.Entry(product.Category).Reference(c => c.BusinessDivision).LoadAsync(ct);
         return product;
     }
 
@@ -249,6 +304,8 @@ public class ProductRepository : IProductRepository
         _context.Products.Update(product);
         await _context.SaveChangesAsync(ct);
         await _context.Entry(product).Reference(p => p.Category).LoadAsync(ct);
+        if (product.Category != null)
+            await _context.Entry(product.Category).Reference(c => c.BusinessDivision).LoadAsync(ct);
     }
 
     public async Task SoftDeleteAsync(Product product, CancellationToken ct = default)
@@ -290,6 +347,7 @@ public class ProductRepository : IProductRepository
         {
             "name" => isDesc ? query.OrderByDescending(p => p.Name).ThenBy(p => p.Id) : query.OrderBy(p => p.Name).ThenBy(p => p.Id),
             "productcode" => isDesc ? query.OrderByDescending(p => p.ProductCode).ThenBy(p => p.Id) : query.OrderBy(p => p.ProductCode).ThenBy(p => p.Id),
+            "brand" => isDesc ? query.OrderByDescending(p => p.Brand).ThenBy(p => p.Id) : query.OrderBy(p => p.Brand).ThenBy(p => p.Id),
             "categoryid" => isDesc ? query.OrderByDescending(p => p.CategoryId).ThenBy(p => p.Id) : query.OrderBy(p => p.CategoryId).ThenBy(p => p.Id),
             "dimensions" => isDesc ? query.OrderByDescending(p => p.Dimensions).ThenBy(p => p.Id) : query.OrderBy(p => p.Dimensions).ThenBy(p => p.Id),
             "isactive" => isDesc ? query.OrderByDescending(p => p.IsActive).ThenBy(p => p.Id) : query.OrderBy(p => p.IsActive).ThenBy(p => p.Id),

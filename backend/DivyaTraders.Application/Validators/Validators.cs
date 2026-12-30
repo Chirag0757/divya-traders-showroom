@@ -3,6 +3,7 @@ using DivyaTraders.Domain.Enums;
 using DivyaTraders.Application.Common;
 using DivyaTraders.Application.DTOs.Requests.Catalog;
 using DivyaTraders.Application.DTOs.Requests.Category;
+using DivyaTraders.Application.DTOs.Requests.Division;
 using DivyaTraders.Application.DTOs.Requests.Inquiry;
 using DivyaTraders.Application.DTOs.Requests.PacardService;
 using DivyaTraders.Application.DTOs.Requests.Product;
@@ -20,6 +21,38 @@ public class PaginationRequestValidator : AbstractValidator<PaginationRequest>
         RuleFor(x => x.SortDirection)
             .Must(d => string.IsNullOrWhiteSpace(d) || d.Equals("ASC", StringComparison.OrdinalIgnoreCase) || d.Equals("DESC", StringComparison.OrdinalIgnoreCase))
             .WithMessage("SortDirection must be either ASC or DESC.");
+    }
+}
+
+public class GetBusinessDivisionsRequestValidator : AbstractValidator<GetBusinessDivisionsRequest>
+{
+    public GetBusinessDivisionsRequestValidator()
+    {
+        Include(new PaginationRequestValidator());
+        RuleFor(x => x.SortBy)
+            .Must(s => string.IsNullOrWhiteSpace(s) || AllowedSortFields.BusinessDivision.Contains(s))
+            .WithMessage($"SortBy must be one of: {string.Join(", ", AllowedSortFields.BusinessDivision)}");
+    }
+}
+
+public class CreateBusinessDivisionRequestValidator : AbstractValidator<CreateBusinessDivisionRequest>
+{
+    public CreateBusinessDivisionRequestValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().WithMessage("Division name is required.").MaximumLength(120);
+        RuleFor(x => x.Slug).MaximumLength(140);
+        RuleFor(x => x.Tagline).MaximumLength(240);
+        RuleFor(x => x.Description).MaximumLength(1500);
+        RuleFor(x => x.ImageUrl).MaximumLength(500);
+        RuleFor(x => x.ProductTemplateType).NotEmpty().MaximumLength(40);
+    }
+}
+
+public class UpdateBusinessDivisionRequestValidator : AbstractValidator<UpdateBusinessDivisionRequest>
+{
+    public UpdateBusinessDivisionRequestValidator()
+    {
+        Include(new CreateBusinessDivisionRequestValidator());
     }
 }
 
@@ -169,7 +202,11 @@ public class CreateProductInquiryRequestValidator : AbstractValidator<CreateProd
         RuleFor(x => x.ProductId).GreaterThan(0);
         RuleFor(x => x.CustomerName).NotEmpty().MaximumLength(120);
         RuleFor(x => x.CustomerEmail).NotEmpty().EmailAddress().MaximumLength(160);
-        RuleFor(x => x.CustomerPhone).MaximumLength(40);
+        RuleFor(x => x.CustomerPhone)
+            .NotEmpty().WithMessage("Phone number is required.")
+            .MaximumLength(40)
+            .Must(p => p != null && p.Any(char.IsDigit))
+            .WithMessage("A valid phone number is required.");
         RuleFor(x => x.CompanyName).MaximumLength(160);
         RuleFor(x => x.Message).MaximumLength(2000);
     }
@@ -181,6 +218,11 @@ public class CreateContactRequestValidator : AbstractValidator<CreateContactRequ
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(120);
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(160);
+        RuleFor(x => x.Phone)
+            .NotEmpty().WithMessage("Phone number is required.")
+            .MaximumLength(40)
+            .Must(p => p != null && p.Any(char.IsDigit))
+            .WithMessage("A valid phone number is required.");
         RuleFor(x => x.Subject).NotEmpty().MaximumLength(180);
         RuleFor(x => x.Message).NotEmpty().MaximumLength(2500);
     }

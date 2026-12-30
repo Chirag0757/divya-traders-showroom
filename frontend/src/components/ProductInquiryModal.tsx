@@ -11,7 +11,8 @@ interface ProductInquiryModalProps {
   productId: number;
   productName: string;
   productCode: string;
-  defaultType?: "Request a Sample" | "Enquire About This Tile";
+  productTemplateType?: string;
+  defaultType?: string;
 }
 
 export function ProductInquiryModal({
@@ -20,14 +21,19 @@ export function ProductInquiryModal({
   productId,
   productName,
   productCode,
-  defaultType = "Enquire About This Tile",
+  productTemplateType = "tile",
+  defaultType,
 }: ProductInquiryModalProps) {
-  const [inquiryType, setInquiryType] = useState(defaultType);
+  const isTile = !productTemplateType || productTemplateType === "tile";
+  const primaryOption = isTile ? "Enquire About This Tile" : "Request a Quote";
+  const secondaryOption = isTile ? "Request a Sample" : "Request Datasheet / Specs";
+
+  const [inquiryType, setInquiryType] = useState(defaultType || primaryOption);
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [companyName, setCompanyName] = useState("");
-  const [projectType, setProjectType] = useState("Residential");
+  const [projectType, setProjectType] = useState(isTile ? "Residential" : "Commercial / Industrial");
   const [estimatedAreaSqFt, setEstimatedAreaSqFt] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -35,8 +41,8 @@ export function ProductInquiryModal({
   const [confirmation, setConfirmation] = useState<{ referenceNumber: string; message: string } | null>(null);
 
   React.useEffect(() => {
-    setInquiryType(defaultType);
-  }, [defaultType]);
+    setInquiryType(defaultType || primaryOption);
+  }, [defaultType, primaryOption]);
 
   if (!open) return null;
 
@@ -85,7 +91,7 @@ export function ProductInquiryModal({
         <div className="bg-[#f4efe7] border-b border-stone-200 px-6 py-5 flex items-center justify-between text-navy-950">
           <div>
             <p className="text-[11px] uppercase tracking-widest text-gold-600 font-semibold">
-              {productCode} · Divya Traders Showroom
+              {productCode} · Divya Traders
             </p>
             <h3 className="font-display text-2xl font-semibold mt-0.5">{productName}</h3>
           </div>
@@ -110,7 +116,7 @@ export function ProductInquiryModal({
               Reference: {confirmation.referenceNumber}
             </div>
             <p className="text-xs text-slate-500">
-              Our showroom specialists have been notified via our automated inquiry queue.
+              Our specialists have been notified via our automated inquiry queue.
             </p>
             <button
               type="button"
@@ -129,7 +135,7 @@ export function ProductInquiryModal({
             )}
 
             <div className="grid grid-cols-2 gap-2 p-1 bg-stone-100 rounded-lg">
-              {(["Enquire About This Tile", "Request a Sample"] as const).map((type) => (
+              {[primaryOption, secondaryOption].map((type) => (
                 <button
                   key={type}
                   type="button"
@@ -163,13 +169,15 @@ export function ProductInquiryModal({
                   type="email"
                   value={customerEmail}
                   onChange={(e) => setCustomerEmail(e.target.value)}
-                  placeholder="name@studio.com"
+                  placeholder="name@company.com"
                   className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-500/40"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Phone Number</label>
+                <label className="block text-xs font-semibold text-navy-900 mb-1">Phone Number *</label>
                 <input
+                  required
+                  type="tel"
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="+91 98250 00000"
@@ -177,7 +185,7 @@ export function ProductInquiryModal({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Company / Studio</label>
+                <label className="block text-xs font-semibold text-navy-900 mb-1">Company / Organization</label>
                 <input
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
@@ -191,34 +199,52 @@ export function ProductInquiryModal({
                   ariaLabel="Project Type"
                   value={projectType}
                   onChange={setProjectType}
-                  options={[
-                    { value: "Residential", label: "Residential" },
-                    { value: "Commercial Lobby", label: "Commercial Lobby" },
-                    { value: "Hospitality / Retail", label: "Hospitality / Retail" },
-                    { value: "Outdoor / Terrace", label: "Outdoor / Terrace" },
-                    { value: "Architect Sample Library", label: "Architect Sample Library" },
-                  ]}
+                  options={
+                    isTile
+                      ? [
+                          { value: "Residential", label: "Residential" },
+                          { value: "Commercial Lobby", label: "Commercial Lobby" },
+                          { value: "Hospitality / Retail", label: "Hospitality / Retail" },
+                          { value: "Outdoor / Terrace", label: "Outdoor / Terrace" },
+                          { value: "Architect Sample Library", label: "Architect Sample Library" },
+                        ]
+                      : [
+                          { value: "Commercial / Industrial", label: "Commercial / Industrial" },
+                          { value: "Government / PSU Tender", label: "Government / PSU Tender" },
+                          { value: "Residential / Society", label: "Residential / Society" },
+                          { value: "Hospitality / Healthcare", label: "Hospitality / Healthcare" },
+                          { value: "Turnkey EPC / AMC", label: "Turnkey EPC / AMC" },
+                        ]
+                  }
                   className="w-full"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Estimated Area (sq.ft)</label>
+                <label className="block text-xs font-semibold text-navy-900 mb-1">
+                  {isTile ? "Estimated Area (sq.ft)" : "Quantity / Capacity Needed"}
+                </label>
                 <input
                   value={estimatedAreaSqFt}
                   onChange={(e) => setEstimatedAreaSqFt(e.target.value)}
-                  placeholder="e.g. 1,500 sq.ft"
+                  placeholder={isTile ? "e.g. 1,500 sq.ft" : "e.g. 2 units / 261 kWh"}
                   className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-500/40"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-navy-900 mb-1">Requirements / Sample Address</label>
+              <label className="block text-xs font-semibold text-navy-900 mb-1">
+                {isTile ? "Requirements / Sample Address" : "Technical Requirements / Site Location"}
+              </label>
               <textarea
                 rows={3}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Share preferred finish, dimensions, timeline, or sample delivery address..."
+                placeholder={
+                  isTile
+                    ? "Share preferred finish, dimensions, timeline, or sample delivery address..."
+                    : "Share load rating, site location, timeline, or request full PDF datasheet..."
+                }
                 className="w-full px-3.5 py-2.5 text-sm border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-500/40"
               />
             </div>

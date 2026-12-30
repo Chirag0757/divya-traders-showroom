@@ -1,3 +1,5 @@
+using System.Net;
+using System.Text;
 using AutoMapper;
 using DivyaTraders.Application.Common.Exceptions;
 using DivyaTraders.Application.Interfaces.Services;
@@ -69,27 +71,38 @@ public class InquiryService : IInquiryService
         await _inquiryRepository.AddProductInquiryAsync(inquiry, ct);
         await _cache.RemoveAsync(CacheKeys.DashboardStats, ct);
 
-        var adminEmail = _config["Showroom:AdminNotificationEmail"] ?? "admin@divyatraders.com";
-        var emailBody = $"""
-            New Divya Traders Product Inquiry ({inquiry.ReferenceNumber})
-            ==============================================================
-            Type: {inquiry.InquiryType}
-            Tile: {inquiry.ProductNameSnapshot} ({inquiry.ProductCodeSnapshot})
-            Customer: {inquiry.CustomerName} ({inquiry.CustomerEmail})
-            Phone: {inquiry.CustomerPhone}
-            Company / Studio: {inquiry.CompanyName}
-            Project Type: {inquiry.ProjectType} | Estimated Area: {inquiry.EstimatedAreaSqFt}
+        var (recipients, routingLabel) = InquiryEmailRouting.ResolveRecipients(
+            inquiry.CustomerPhone,
+            _config["Showroom:IndiaNotificationEmail"],
+            _config["Showroom:InternationalNotificationEmail"]);
+        var emailBody = BuildInquiryHtmlTable(
+            "New Inquiry",
+            new List<(string Label, string Value, bool IsEmail, bool PreserveLines)>
+            {
+                ("Source", $"Product Inquiry ({inquiry.InquiryType})", false, false),
+                ("Reference", inquiry.ReferenceNumber, false, false),
+                ("Tile", $"{inquiry.ProductNameSnapshot} ({inquiry.ProductCodeSnapshot})", false, false),
+                ("Name", inquiry.CustomerName, false, false),
+                ("Email", inquiry.CustomerEmail, true, false),
+                ("Phone", inquiry.CustomerPhone, false, false),
+                ("Company / Studio", inquiry.CompanyName, false, false),
+                ("Project Type", inquiry.ProjectType, false, false),
+                ("Estimated Area", inquiry.EstimatedAreaSqFt, false, false),
+                ("Message", inquiry.Message, false, true),
+                ("Received (UTC)", $"{inquiry.CreatedAtUtc:yyyy-MM-dd HH:mm:ss} UTC", false, false)
+            });
 
-            Message:
-            {inquiry.Message}
-            """;
-
-        await _emailQueue.EnqueueAsync(
-            adminEmail,
-            $"[{inquiry.InquiryType}] {inquiry.ProductNameSnapshot} ({inquiry.ReferenceNumber})",
-            emailBody,
-            "ProductInquiry",
-            ct);
+        var emailSubject = $"New Product Inquiry: {inquiry.ProductNameSnapshot} ({inquiry.ReferenceNumber})";
+        foreach (var recipient in recipients)
+        {
+            await _emailQueue.EnqueueAsync(
+                recipient,
+                emailSubject,
+                emailBody,
+                "ProductInquiry",
+                ct,
+                isHtml: true);
+        }
 
         return new InquiryCreatedResponse
         {
@@ -141,25 +154,37 @@ public class InquiryService : IInquiryService
         await _inquiryRepository.AddContactRequestAsync(contact, ct);
         await _cache.RemoveAsync(CacheKeys.DashboardStats, ct);
 
-        var adminEmail = _config["Showroom:AdminNotificationEmail"] ?? "admin@divyatraders.com";
-        var emailBody = $"""
-            New Divya Traders Contact Request ({contact.ReferenceNumber})
-            ============================================================
-            From: {contact.Name} ({contact.Email})
-            Phone: {contact.Phone}
-            Company: {contact.Company}
-            Subject: {contact.Subject}
+        var (recipients, routingLabel) = InquiryEmailRouting.ResolveRecipients(
+            contact.Phone,
+            _config["Showroom:IndiaNotificationEmail"],
+            _config["Showroom:InternationalNotificationEmail"]);
+        var emailBody = BuildInquiryHtmlTable(
+            "New Inquiry",
+            new List<(string Label, string Value, bool IsEmail, bool PreserveLines)>
+            {
+                ("Source", "Contact Us", false, false),
+                ("Reference", contact.ReferenceNumber, false, false),
+                ("Region", routingLabel, false, false),
+                ("Name", contact.Name, false, false),
+                ("Email", contact.Email, true, false),
+                ("Phone", contact.Phone, false, false),
+                ("Company", contact.Company, false, false),
+                ("Subject", contact.Subject, false, false),
+                ("Message", contact.Message, false, true),
+                ("Received (UTC)", $"{contact.CreatedAtUtc:yyyy-MM-dd HH:mm:ss} UTC", false, false)
+            });
 
-            Message:
-            {contact.Message}
-            """;
-
-        await _emailQueue.EnqueueAsync(
-            adminEmail,
-            $"[Showroom Contact] {contact.Subject} ({contact.ReferenceNumber})",
-            emailBody,
-            "ContactRequest",
-            ct);
+        var emailSubject = $"New Website Inquiry: {contact.Subject} ({contact.ReferenceNumber})";
+        foreach (var recipient in recipients)
+        {
+            await _emailQueue.EnqueueAsync(
+                recipient,
+                emailSubject,
+                emailBody,
+                "ContactRequest",
+                ct,
+                isHtml: true);
+        }
 
         return new InquiryCreatedResponse
         {
@@ -185,5 +210,48 @@ public class InquiryService : IInquiryService
         await _inquiryRepository.UpdateContactRequestAsync(contact, ct);
         await _cache.RemoveAsync(CacheKeys.DashboardStats, ct);
         return _mapper.Map<ContactRequestResponse>(contact);
+    }
+
+    private static string BuildInquiryHtmlTable(
+        string heading,
+        IEnumerable<(string Label, string Value, bool IsEmail, bool PreserveLines)> rows)
+    {
+        var sb = new StringBuilder();
+        sb.Append("""
+            <!DOCTYPE html>
+            <html>
+            <head>
+              <meta charset="utf-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            </head>
+            <body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.45;">
+            """);
+        sb.Append($"<h2 style=\"margin:0 0 16px 0;font-size:24px;font-weight:700;color:#0E86D4;\">{WebUtility.HtmlEncode(heading)}</h2>");
+        sb.Append("<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:600px;border-collapse:collapse;border:1px solid #cbd5e1;\">");
+
+        foreach (var (label, value, isEmail, preserveLines) in rows)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                continue;
+
+            var encodedLabel = WebUtility.HtmlEncode(label);
+            var encodedValue = WebUtility.HtmlEncode(value.Trim());
+            if (preserveLines)
+            {
+                encodedValue = encodedValue.Replace("\r\n", "<br />").Replace("\n", "<br />");
+            }
+
+            var valueHtml = isEmail
+                ? $"<a href=\"mailto:{encodedValue}\" style=\"color:#1a73e8;text-decoration:underline;\">{encodedValue}</a>"
+                : encodedValue;
+
+            sb.Append("<tr>");
+            sb.Append($"<th scope=\"row\" style=\"text-align:left;vertical-align:top;padding:10px 12px;border:1px solid #cbd5e1;font-weight:700;width:32%;\">{encodedLabel}</th>");
+            sb.Append($"<td style=\"text-align:left;vertical-align:top;padding:10px 12px;border:1px solid #cbd5e1;\">{valueHtml}</td>");
+            sb.Append("</tr>");
+        }
+
+        sb.Append("</table></body></html>");
+        return sb.ToString();
     }
 }
