@@ -168,8 +168,10 @@ export function ProductInquiryModal({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-navy-900 mb-1">Phone Number</label>
+                <label className="block text-xs font-semibold text-navy-900 mb-1">Phone Number *</label>
                 <input
+                  required
+                  type="tel"
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
                   placeholder="+91 98250 00000"

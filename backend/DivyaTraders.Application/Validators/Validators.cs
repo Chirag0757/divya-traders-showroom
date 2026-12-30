@@ -169,7 +169,11 @@ public class CreateProductInquiryRequestValidator : AbstractValidator<CreateProd
         RuleFor(x => x.ProductId).GreaterThan(0);
         RuleFor(x => x.CustomerName).NotEmpty().MaximumLength(120);
         RuleFor(x => x.CustomerEmail).NotEmpty().EmailAddress().MaximumLength(160);
-        RuleFor(x => x.CustomerPhone).MaximumLength(40);
+        RuleFor(x => x.CustomerPhone)
+            .NotEmpty().WithMessage("Phone number is required.")
+            .MaximumLength(40)
+            .Must(p => p != null && p.Any(char.IsDigit))
+            .WithMessage("A valid phone number is required.");
         RuleFor(x => x.CompanyName).MaximumLength(160);
         RuleFor(x => x.Message).MaximumLength(2000);
     }
@@ -181,6 +185,11 @@ public class CreateContactRequestValidator : AbstractValidator<CreateContactRequ
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(120);
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(160);
+        RuleFor(x => x.Phone)
+            .NotEmpty().WithMessage("Phone number is required.")
+            .MaximumLength(40)
+            .Must(p => p != null && p.Any(char.IsDigit))
+            .WithMessage("A valid phone number is required.");
         RuleFor(x => x.Subject).NotEmpty().MaximumLength(180);
         RuleFor(x => x.Message).NotEmpty().MaximumLength(2500);
     }
